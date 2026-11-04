@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "run_id": "target_only-69965f63347a4b51af8691455845c581",
+  "engine_instance_id": "target_only-69965f63347a4b51af8691455845c581",
+  "campaign": "swebench-pilot-interactive-50150678",
+  "strategy": "target_only",
+  "slurm_job_id": "50150678",
+  "started_at_unix": 1793660851.0731719,
+  "engine_args": {
+    "model": "/ocean/projects/cis260267p/jyo/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218",
+    "tokenizer": "/ocean/projects/cis260267p/jyo/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218",
+    "dtype": "bfloat16",
+    "tensor_parallel_size": 1,
+    "max_model_len": 7882,
+    "max_num_seqs": 4,
+    "max_num_batched_tokens": 32768,
+    "gpu_memory_utilization": 0.8,
+    "enforce_eager": true,
+    "async_scheduling": false,
+    "enable_prefix_caching": false,
+    "enable_chunked_prefill": false,
+    "disable_log_stats": false,
+    "seed": 42,
+    "attention_backend": "FLASH_ATTN"
+  },
+  "model_revisions": {
+    "target": {
+      "name": "Qwen/Qwen3-8B",
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218"
+    },
+    "draft": {
+      "name": "Qwen/Qwen3-0.6B",
+      "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+    }
+  },
+  "vllm_commit": "cb71ed766320f8ac36b18c02232260b7b86a5e52",
+  "torch": "2.11.0+cu129",
+  "cuda": "12.9",
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "gpu_count": 1,
+  "scope": "shared-node collection pilot, not isolated benchmark",
+  "timing_scope": "target transformer forward excludes logits and sampling; draft proposal includes copy enqueue",
+  "limitations": [
+    "acceptance counters aggregated by step",
+    "draft timing belongs to producer step, not necessarily same-step verification",
+    "no per-request GPU time"
+  ],
+  "sampling": {
+    "temperature": 0,
+    "max_tokens": 64,
+    "ignore_eos": true,
+    "seed": 42
+  },
+  "collector_sha256": "70e15677d37333aea1e3d7f9f43e582313597fdb5c2a7d6ad1e6ee295cbe53b6",
+  "dataset_source": {
+    "dataset": "princeton-nlp/SWE-bench_Verified",
+    "revision": "c104f840cc67f8b6eec6f759ebc8b2693d585d4a"
+  },
+  "batch_plans": [
+    {
+      "batch_plan_id": "c138377eaadbe3fd70fff4ac77ba76acb172c5b3d72c0b0f0be42aa87c734b5b",
+      "family": "all_short",
+      "prompt_ids": [
+        "768b586dbc3580cc1d0f812a68abf67015050c59744bd04d1130f831d17d6540",
+        "68c0bd1bcd6984edd3cce58658eb670634b3669b856ea8828755a383cab398c6",
+        "e91b199bf3a2cb878c300a6bb36945e938775cddcfc057e6d89663045b14279b",
+        "c5cfb4b967b9ac4e1fed45860f990388fc55ec8105d8e3ff3c0bce9eb5ccfdd5"
+      ],
+      "lengths": [
+        128,
+        129,
+        130,
+        131
+      ]
+    },
+    {
+      "batch_plan_id": "a5f211542a4e06539c6df4c09ead78c476bdc9f39aa1f15adf8af1b0bc0dcf4d",
+      "family": "all_long",
+      "prompt_ids": [
+        "aaa3b5588cb3a13ca37ad140d2a98cd19c94e8f10f342d97b069daa0cead1401",
+        "31557c9062ae3a23b885aefe550ac1c08a651406733f45755e968d71ddf9a330",
+        "61ff96a3b28b1c5b4527f995ea33ccdac72a89d53319a4edd837a33a12684f94",
+        "2838edd67c7fccaead8fefdad9eba6b500696286b51e5f242df9a235d3cd0d1a"
+      ],
+      "lengths": [
+        2931,
+        2984,
+        4336,
+        7754
+      ]
+    },
+    {
+      "batch_plan_id": "4884533272b4e0b4b8728a03559ddbcda13e7df3346dea29118df8282fcc6153",
+      "family": "two_short_two_long",
+      "prompt_ids": [
+        "768b586dbc3580cc1d0f812a68abf67015050c59744bd04d1130f831d17d6540",
+        "68c0bd1bcd6984edd3cce58658eb670634b3669b856ea8828755a383cab398c6",
+        "aaa3b5588cb3a13ca37ad140d2a98cd19c94e8f10f342d97b069daa0cead1401",
+        "31557c9062ae3a23b885aefe550ac1c08a651406733f45755e968d71ddf9a330"
+      ],
+      "lengths": [
+        128,
+        129,
+        2931,
+        2984
+      ]
+    }
+  ],
+  "model_start_seconds": 94.9969651279971
+}

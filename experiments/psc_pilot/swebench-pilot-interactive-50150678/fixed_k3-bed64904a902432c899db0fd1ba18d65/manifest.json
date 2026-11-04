@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "run_id": "fixed_k3-bed64904a902432c899db0fd1ba18d65",
+  "engine_instance_id": "fixed_k3-bed64904a902432c899db0fd1ba18d65",
+  "campaign": "swebench-pilot-interactive-50150678",
+  "strategy": "fixed_k3",
+  "slurm_job_id": "50150678",
+  "started_at_unix": 1793661359.772682,
+  "engine_args": {
+    "model": "/ocean/projects/cis260267p/jyo/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218",
+    "tokenizer": "/ocean/projects/cis260267p/jyo/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218",
+    "dtype": "bfloat16",
+    "tensor_parallel_size": 1,
+    "max_model_len": 7882,
+    "max_num_seqs": 4,
+    "max_num_batched_tokens": 32768,
+    "gpu_memory_utilization": 0.8,
+    "enforce_eager": true,
+    "async_scheduling": false,
+    "enable_prefix_caching": false,
+    "enable_chunked_prefill": false,
+    "disable_log_stats": false,
+    "seed": 42,
+    "attention_backend": "FLASH_ATTN",
+    "speculative_config": {
+      "method": "draft_model",
+      "model": "/ocean/projects/cis260267p/jyo/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-0.6B/snapshots/c1899de289a04d12100db370d81485cdf75e47ca",
+      "num_speculative_tokens": 3,
+      "target_model_config": "ModelConfig(model='/ocean/projects/cis260267p/jyo/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', model_weights='', runner='auto', convert='auto', tokenizer='/ocean/projects/cis260267p/jyo/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', tokenizer_mode='auto', trust_remote_code=False, dtype=torch.bfloat16, seed=42, hf_config=Qwen3Config {\n  \"architectures\": [\n    \"Qwen3ForCausalLM\"\n  ],\n  \"attention_bias\": false,\n  \"attention_dropout\": 0.0,\n  \"bos_token_id\": 151643,\n  \"dtype\": \"bfloat16\",\n  \"eos_token_id\": 151645,\n  \"head_dim\": 128,\n  \"hidden_act\": \"silu\",\n  \"hidden_size\": 4096,\n  \"initializer_range\": 0.02,\n  \"intermediate_size\": 12288,\n  \"layer_types\": [\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\"\n  ],\n  \"max_position_embeddings\": 40960,\n  \"max_window_layers\": 36,\n  \"model_type\": \"qwen3\",\n  \"num_attention_heads\": 32,\n  \"num_hidden_layers\": 36,\n  \"num_key_value_heads\": 8,\n  \"rms_norm_eps\": 1e-06,\n  \"rope_parameters\": {\n    \"rope_theta\": 1000000,\n    \"rope_type\": \"default\"\n  },\n  \"rope_scaling\": null,\n  \"rope_theta\": 1000000,\n  \"sliding_window\": null,\n  \"tie_word_embeddings\": false,\n  \"transformers_version\": \"4.57.6\",\n  \"use_cache\": true,\n  \"use_sliding_window\": false,\n  \"vocab_size\": 151936\n}\n, hf_text_config=Qwen3Config {\n  \"architectures\": [\n    \"Qwen3ForCausalLM\"\n  ],\n  \"attention_bias\": false,\n  \"attention_dropout\": 0.0,\n  \"bos_token_id\": 151643,\n  \"dtype\": \"bfloat16\",\n  \"eos_token_id\": 151645,\n  \"head_dim\": 128,\n  \"hidden_act\": \"silu\",\n  \"hidden_size\": 4096,\n  \"initializer_range\": 0.02,\n  \"intermediate_size\": 12288,\n  \"layer_types\": [\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\"\n  ],\n  \"max_position_embeddings\": 40960,\n  \"max_window_layers\": 36,\n  \"model_type\": \"qwen3\",\n  \"num_attention_heads\": 32,\n  \"num_hidden_layers\": 36,\n  \"num_key_value_heads\": 8,\n  \"rms_norm_eps\": 1e-06,\n  \"rope_parameters\": {\n    \"rope_theta\": 1000000,\n    \"rope_type\": \"default\"\n  },\n  \"rope_scaling\": null,\n  \"rope_theta\": 1000000,\n  \"sliding_window\": null,\n  \"tie_word_embeddings\": false,\n  \"transformers_version\": \"4.57.6\",\n  \"use_cache\": true,\n  \"use_sliding_window\": false,\n  \"vocab_size\": 151936\n}\n, hf_config_path=None, allowed_local_media_path='', allowed_media_domains=None, revision=None, code_revision=None, tokenizer_revision=None, max_model_len=7882, spec_target_max_model_len=None, quantization=None, quantization_config=None, allow_deprecated_quantization=False, enforce_eager=True, enable_return_routed_experts=False, max_logprobs=20, logprobs_mode='raw_logprobs', use_fp64_gumbel=False, disable_sliding_window=False, disable_cascade_attn=True, skip_tokenizer_init=False, enable_prompt_embeds=False, served_model_name='/ocean/projects/cis260267p/jyo/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', config_format='auto', hf_token=None, hf_overrides={}, generation_config='auto', override_generation_config={}, enable_sleep_mode=False, enable_cumem_allocator=False, model_impl='auto', override_attention_dtype=None, logits_processors=None, io_processor_plugin=None, renderer_num_workers=1, pooler_config=None, multimodal_config=None)",
+      "target_parallel_config": "ParallelConfig(pipeline_parallel_size=1, tensor_parallel_size=1, prefill_context_parallel_size=1, data_parallel_size=1, data_parallel_size_local=1, data_parallel_rank=0, data_parallel_rank_local=0, data_parallel_master_ip='127.0.0.1', data_parallel_rpc_port=29550, data_parallel_master_port=0, data_parallel_backend='mp', data_parallel_external_lb=False, data_parallel_hybrid_lb=False, is_moe_model=False, enable_expert_parallel=False, enable_ep_weight_filter=False, enable_eplb=False, eplb_config=EPLBConfig(window_size=1000, step_interval=3000, num_redundant_experts=0, log_balancedness=False, log_balancedness_interval=1, use_async=False, policy='default', communicator=None), expert_placement_strategy='linear', all2all_backend='allgather_reducescatter', max_parallel_loading_workers=None, disable_custom_all_reduce=False, enable_elastic_ep=False, enable_dbo=False, ubatch_size=0, dbo_decode_token_threshold=32, dbo_prefill_token_threshold=512, disable_nccl_for_dp_synchronization=False, ray_workers_use_nsight=False, ray_runtime_env=None, placement_group=None, distributed_executor_backend='uni', worker_cls='vllm.v1.worker.gpu_worker.Worker', sd_worker_cls='auto', worker_extension_cls='', master_addr='127.0.0.1', master_port=29501, node_rank=0, nnodes=1, numa_bind=False, numa_bind_nodes=None, numa_bind_cpus=None, distributed_timeout_seconds=None, cpu_distributed_timeout_seconds=None, world_size=1, rank=0, _data_parallel_master_port_list=[], _coord_store_port=0, decode_context_parallel_size=1, dcp_kv_cache_interleave_size=1, dcp_comm_backend='ag_rs', cp_kv_cache_interleave_size=1, data_parallel_index=0, _api_process_count=1, _api_process_rank=0)"
+    }
+  },
+  "model_revisions": {
+    "target": {
+      "name": "Qwen/Qwen3-8B",
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218"
+    },
+    "draft": {
+      "name": "Qwen/Qwen3-0.6B",
+      "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+    }
+  },
+  "vllm_commit": "cb71ed766320f8ac36b18c02232260b7b86a5e52",
+  "torch": "2.11.0+cu129",
+  "cuda": "12.9",
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "gpu_count": 1,
+  "scope": "shared-node collection pilot, not isolated benchmark",
+  "timing_scope": "target transformer forward excludes logits and sampling; draft proposal includes copy enqueue",
+  "limitations": [
+    "acceptance counters aggregated by step",
+    "draft timing belongs to producer step, not necessarily same-step verification",
+    "no per-request GPU time"
+  ],
+  "sampling": {
+    "temperature": 0,
+    "max_tokens": 64,
+    "ignore_eos": true,
+    "seed": 42
+  },
+  "collector_sha256": "fc972526e38471ae140d7d01f62e0ea1115d1a2812cdf6ffd192bf3e3b3f72f0",
+  "dataset_source": {
+    "dataset": "princeton-nlp/SWE-bench_Verified",
+    "revision": "c104f840cc67f8b6eec6f759ebc8b2693d585d4a"
+  },
+  "batch_plans": [
+    {
+      "batch_plan_id": "c138377eaadbe3fd70fff4ac77ba76acb172c5b3d72c0b0f0be42aa87c734b5b",
+      "family": "all_short",
+      "prompt_ids": [
+        "768b586dbc3580cc1d0f812a68abf67015050c59744bd04d1130f831d17d6540",
+        "68c0bd1bcd6984edd3cce58658eb670634b3669b856ea8828755a383cab398c6",
+        "e91b199bf3a2cb878c300a6bb36945e938775cddcfc057e6d89663045b14279b",
+        "c5cfb4b967b9ac4e1fed45860f990388fc55ec8105d8e3ff3c0bce9eb5ccfdd5"
+      ],
+      "lengths": [
+        128,
+        129,
+        130,
+        131
+      ]
+    },
+    {
+      "batch_plan_id": "a5f211542a4e06539c6df4c09ead78c476bdc9f39aa1f15adf8af1b0bc0dcf4d",
+      "family": "all_long",
+      "prompt_ids": [
+        "aaa3b5588cb3a13ca37ad140d2a98cd19c94e8f10f342d97b069daa0cead1401",
+        "31557c9062ae3a23b885aefe550ac1c08a651406733f45755e968d71ddf9a330",
+        "61ff96a3b28b1c5b4527f995ea33ccdac72a89d53319a4edd837a33a12684f94",
+        "2838edd67c7fccaead8fefdad9eba6b500696286b51e5f242df9a235d3cd0d1a"
+      ],
+      "lengths": [
+        2931,
+        2984,
+        4336,
+        7754
+      ]
+    },
+    {
+      "batch_plan_id": "4884533272b4e0b4b8728a03559ddbcda13e7df3346dea29118df8282fcc6153",
+      "family": "two_short_two_long",
+      "prompt_ids": [
+        "768b586dbc3580cc1d0f812a68abf67015050c59744bd04d1130f831d17d6540",
+        "68c0bd1bcd6984edd3cce58658eb670634b3669b856ea8828755a383cab398c6",
+        "aaa3b5588cb3a13ca37ad140d2a98cd19c94e8f10f342d97b069daa0cead1401",
+        "31557c9062ae3a23b885aefe550ac1c08a651406733f45755e968d71ddf9a330"
+      ],
+      "lengths": [
+        128,
+        129,
+        2931,
+        2984
+      ]
+    }
+  ],
+  "model_start_seconds": 14.649151833960786
+}

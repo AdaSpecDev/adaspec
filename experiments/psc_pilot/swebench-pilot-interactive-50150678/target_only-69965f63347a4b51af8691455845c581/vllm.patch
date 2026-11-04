@@ -1,0 +1,53 @@
+diff --git a/vllm/v1/worker/gpu_model_runner.py b/vllm/v1/worker/gpu_model_runner.py
+index ffd2b22..efb7462 100644
+--- a/vllm/v1/worker/gpu_model_runner.py
++++ b/vllm/v1/worker/gpu_model_runner.py
+@@ -4244,6 +4244,10 @@ class GPUModelRunner(
+                     microbatched=should_ubatch,
+                     step_id=scheduler_output.inspection_step_id,
+                 )
++            adaspec_target_timer = (
++                self.batch_inspector.start_timing(self.device)
++                if self.batch_inspector is not None else None
++            )
+             model_output = self._model_forward(
+                 input_ids=input_ids,
+                 positions=positions,
+@@ -4252,6 +4256,13 @@ class GPUModelRunner(
+                 **model_kwargs,
+             )
+ 
++            if self.batch_inspector is not None:
++                self.batch_inspector.end_timing(
++                    adaspec_target_timer,
++                    step=scheduler_output.inspection_step_id,
++                    phase="target_forward",
++                )
++
+         with record_function_or_nullcontext("gpu_model_runner: postprocess"):
+             if self.use_aux_hidden_state_outputs:
+                 # True when EAGLE 3 is used.
+@@ -4401,6 +4412,10 @@ class GPUModelRunner(
+ 
+         def propose_draft_token_ids(sampled_token_ids):
+             assert spec_decode_common_attn_metadata is not None
++            adaspec_draft_timer = (
++                self.batch_inspector.start_timing(self.device)
++                if self.batch_inspector is not None else None
++            )
+             with record_function_or_nullcontext("gpu_model_runner: draft"):
+                 self._draft_token_ids = self.propose_draft_token_ids(
+                     scheduler_output,
+@@ -4414,6 +4429,12 @@ class GPUModelRunner(
+                     slot_mappings,
+                 )
+                 self._copy_draft_token_ids_to_cpu(scheduler_output)
++            if self.batch_inspector is not None:
++                self.batch_inspector.end_timing(
++                    adaspec_draft_timer,
++                    step=scheduler_output.inspection_step_id,
++                    phase="draft_proposal_including_copy_enqueue",
++                )
+ 
+         spec_config = self.speculative_config
+         propose_drafts_after_bookkeeping = False

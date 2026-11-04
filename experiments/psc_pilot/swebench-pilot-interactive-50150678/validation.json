@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "runs": {
+    "fixed_k3": {
+      "passed": true,
+      "failures": [],
+      "requests": 36,
+      "batches": 249,
+      "timings": 498,
+      "full_decode_trials": 9,
+      "expected_trials": 9
+    },
+    "target_only": {
+      "passed": true,
+      "failures": [],
+      "requests": 36,
+      "batches": 576,
+      "timings": 576,
+      "full_decode_trials": 9,
+      "expected_trials": 9
+    }
+  },
+  "greedy_equivalence_mismatches": []
+}

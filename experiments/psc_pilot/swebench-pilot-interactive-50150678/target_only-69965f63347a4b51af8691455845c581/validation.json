@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "failures": [],
+  "requests": 36,
+  "batches": 576,
+  "timings": 576,
+  "full_decode_trials": 9,
+  "expected_trials": 9
+}
