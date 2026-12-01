@@ -1,0 +1,470 @@
+{
+  "environment": {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "vllm_version": "0.1.dev16958+g0b3ba88f1",
+    "vllm_commit": "0b3ba88f165976e77ca5e6a7a3f5bba4562b80af",
+    "torch": "2.11.0+cu129",
+    "model_revisions": {
+      "target": {
+        "name": "Qwen/Qwen3-8B",
+        "revision": "b968826d9c46dd6066d109eabc6255188de91218"
+      },
+      "qwen3_0p6b": {
+        "name": "Qwen/Qwen3-0.6B",
+        "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+      },
+      "redhat_eagle3": {
+        "name": "RedHatAI/Qwen3-8B-speculator.eagle3",
+        "revision": "08610ffa01dd9f16731fe8f627b85905b6aa51c4"
+      },
+      "angelslim_eagle3": {
+        "name": "AngelSlim/Qwen3-8B_eagle3",
+        "revision": "9629dfce7a4a10564dd48d3e5485c3976095653c"
+      },
+      "redhat_peagle": {
+        "name": "RedHatAI/Qwen3-8B-speculator.peagle",
+        "revision": "9cb73539f7c6cea840c46f5a8f09180dafd2f574"
+      },
+      "redhat_dflash": {
+        "name": "RedHatAI/Qwen3-8B-speculator.dflash",
+        "revision": "1a11b170eb65c8a62c80ecd01dfe22a5907298e6"
+      },
+      "tengyunw_eagle": {
+        "name": "Tengyunw/qwen3_8b_eagle2_v0",
+        "revision": "16b967218adafc9e99689b6c1a334ad5c5a63b9b"
+      }
+    },
+    "sampling": {
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "seed": 42
+    }
+  },
+  "method_comparison_configs": {
+    "baseline": {
+      "speculative_config": null,
+      "engine_args_excluding_concurrency": {
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 3507,
+        "gpu_memory_utilization": 0.85,
+        "enforce_eager": false,
+        "enable_prefix_caching": false,
+        "disable_log_stats": false,
+        "seed": 42,
+        "attention_backend": "FLASHINFER"
+      },
+      "async_scheduling": true
+    },
+    "dflash_redhat_k15": {
+      "speculative_config": {
+        "method": "dflash",
+        "model": "RedHatAI/Qwen3-8B-speculator.dflash",
+        "num_speculative_tokens": 15
+      },
+      "engine_args_excluding_concurrency": {
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 3507,
+        "gpu_memory_utilization": 0.85,
+        "enforce_eager": false,
+        "enable_prefix_caching": false,
+        "disable_log_stats": false,
+        "seed": 42,
+        "attention_backend": "FLASHINFER"
+      },
+      "async_scheduling": true
+    },
+    "draft0.6b_k3": {
+      "speculative_config": {
+        "method": "draft_model",
+        "model": "Qwen/Qwen3-0.6B",
+        "num_speculative_tokens": 3
+      },
+      "engine_args_excluding_concurrency": {
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 3507,
+        "gpu_memory_utilization": 0.85,
+        "enforce_eager": false,
+        "enable_prefix_caching": false,
+        "disable_log_stats": false,
+        "seed": 42,
+        "attention_backend": "FLASHINFER"
+      },
+      "async_scheduling": false
+    },
+    "eagle3_redhat_k1": {
+      "speculative_config": {
+        "method": "eagle3",
+        "model": "RedHatAI/Qwen3-8B-speculator.eagle3",
+        "num_speculative_tokens": 1,
+        "attention_backend": "FLASHINFER"
+      },
+      "engine_args_excluding_concurrency": {
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 3507,
+        "gpu_memory_utilization": 0.85,
+        "enforce_eager": false,
+        "enable_prefix_caching": false,
+        "disable_log_stats": false,
+        "seed": 42,
+        "attention_backend": "FLASHINFER"
+      },
+      "async_scheduling": true
+    },
+    "eagle3_redhat_k3": {
+      "speculative_config": {
+        "method": "eagle3",
+        "model": "RedHatAI/Qwen3-8B-speculator.eagle3",
+        "num_speculative_tokens": 3,
+        "attention_backend": "FLASHINFER"
+      },
+      "engine_args_excluding_concurrency": {
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 3507,
+        "gpu_memory_utilization": 0.85,
+        "enforce_eager": false,
+        "enable_prefix_caching": false,
+        "disable_log_stats": false,
+        "seed": 42,
+        "attention_backend": "FLASHINFER"
+      },
+      "async_scheduling": true
+    },
+    "eagle3_redhat_k5": {
+      "speculative_config": {
+        "method": "eagle3",
+        "model": "RedHatAI/Qwen3-8B-speculator.eagle3",
+        "num_speculative_tokens": 5,
+        "attention_backend": "FLASHINFER"
+      },
+      "engine_args_excluding_concurrency": {
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 3507,
+        "gpu_memory_utilization": 0.85,
+        "enforce_eager": false,
+        "enable_prefix_caching": false,
+        "disable_log_stats": false,
+        "seed": 42,
+        "attention_backend": "FLASHINFER"
+      },
+      "async_scheduling": true
+    },
+    "ngram_k4_n1-3": {
+      "speculative_config": {
+        "method": "ngram",
+        "num_speculative_tokens": 4,
+        "prompt_lookup_min": 1,
+        "prompt_lookup_max": 3
+      },
+      "engine_args_excluding_concurrency": {
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 3507,
+        "gpu_memory_utilization": 0.85,
+        "enforce_eager": false,
+        "enable_prefix_caching": false,
+        "disable_log_stats": false,
+        "seed": 42,
+        "attention_backend": "FLASHINFER"
+      },
+      "async_scheduling": false
+    },
+    "peagle_redhat_k7": {
+      "speculative_config": {
+        "method": "eagle3",
+        "model": "RedHatAI/Qwen3-8B-speculator.peagle",
+        "num_speculative_tokens": 7,
+        "parallel_drafting": true,
+        "attention_backend": "FLASHINFER"
+      },
+      "engine_args_excluding_concurrency": {
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 3507,
+        "gpu_memory_utilization": 0.85,
+        "enforce_eager": false,
+        "enable_prefix_caching": false,
+        "disable_log_stats": false,
+        "seed": 42,
+        "attention_backend": "FLASHINFER"
+      },
+      "async_scheduling": true
+    },
+    "suffix_k8": {
+      "speculative_config": {
+        "method": "suffix",
+        "num_speculative_tokens": 8
+      },
+      "engine_args_excluding_concurrency": {
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 3507,
+        "gpu_memory_utilization": 0.85,
+        "enforce_eager": false,
+        "enable_prefix_caching": false,
+        "disable_log_stats": false,
+        "seed": 42,
+        "attention_backend": "FLASHINFER"
+      },
+      "async_scheduling": false
+    }
+  },
+  "adaspec_kgrid_engines": {
+    "draft0.6b_k1": {
+      "speculative_config": {
+        "method": "draft_model",
+        "model": "Qwen/Qwen3-0.6B",
+        "num_speculative_tokens": 1,
+        "attention_backend": "FLASHINFER"
+      },
+      "cells_completed": 0,
+      "of": 21,
+      "buckets": {
+        "short": {
+          "pool": 181,
+          "mean_len": 168.3977900552486
+        },
+        "long": {
+          "pool": 45,
+          "mean_len": 1603.4444444444443
+        },
+        "mixed": {
+          "pool": 90,
+          "mean_len": 888.9666666666667
+        }
+      },
+      "async_scheduling": null
+    },
+    "draft0.6b_k2": {
+      "speculative_config": {
+        "method": "draft_model",
+        "model": "Qwen/Qwen3-0.6B",
+        "num_speculative_tokens": 2,
+        "attention_backend": "FLASHINFER"
+      },
+      "cells_completed": 0,
+      "of": 21,
+      "buckets": {
+        "short": {
+          "pool": 181,
+          "mean_len": 168.3977900552486
+        },
+        "long": {
+          "pool": 45,
+          "mean_len": 1603.4444444444443
+        },
+        "mixed": {
+          "pool": 90,
+          "mean_len": 888.9666666666667
+        }
+      },
+      "async_scheduling": null
+    },
+    "draft0.6b_k3": {
+      "speculative_config": {
+        "method": "draft_model",
+        "model": "Qwen/Qwen3-0.6B",
+        "num_speculative_tokens": 3,
+        "attention_backend": "FLASHINFER"
+      },
+      "cells_completed": 0,
+      "of": 21,
+      "buckets": {
+        "short": {
+          "pool": 181,
+          "mean_len": 168.3977900552486
+        },
+        "long": {
+          "pool": 45,
+          "mean_len": 1603.4444444444443
+        },
+        "mixed": {
+          "pool": 90,
+          "mean_len": 888.9666666666667
+        }
+      },
+      "async_scheduling": null
+    },
+    "draft0.6b_k4": {
+      "speculative_config": {
+        "method": "draft_model",
+        "model": "Qwen/Qwen3-0.6B",
+        "num_speculative_tokens": 4,
+        "attention_backend": "FLASHINFER"
+      },
+      "cells_completed": 0,
+      "of": 21,
+      "buckets": {
+        "short": {
+          "pool": 181,
+          "mean_len": 168.3977900552486
+        },
+        "long": {
+          "pool": 45,
+          "mean_len": 1603.4444444444443
+        },
+        "mixed": {
+          "pool": 90,
+          "mean_len": 888.9666666666667
+        }
+      },
+      "async_scheduling": null
+    },
+    "draft0.6b_k5": {
+      "speculative_config": {
+        "method": "draft_model",
+        "model": "Qwen/Qwen3-0.6B",
+        "num_speculative_tokens": 5,
+        "attention_backend": "FLASHINFER"
+      },
+      "cells_completed": 0,
+      "of": 21,
+      "buckets": {
+        "short": {
+          "pool": 181,
+          "mean_len": 168.3977900552486
+        },
+        "long": {
+          "pool": 45,
+          "mean_len": 1603.4444444444443
+        },
+        "mixed": {
+          "pool": 90,
+          "mean_len": 888.9666666666667
+        }
+      },
+      "async_scheduling": null
+    },
+    "draft0.6b_k7": {
+      "speculative_config": {
+        "method": "draft_model",
+        "model": "Qwen/Qwen3-0.6B",
+        "num_speculative_tokens": 7,
+        "attention_backend": "FLASHINFER"
+      },
+      "cells_completed": 0,
+      "of": 21,
+      "buckets": {
+        "short": {
+          "pool": 181,
+          "mean_len": 168.3977900552486
+        },
+        "long": {
+          "pool": 45,
+          "mean_len": 1603.4444444444443
+        },
+        "mixed": {
+          "pool": 90,
+          "mean_len": 888.9666666666667
+        }
+      },
+      "async_scheduling": null
+    },
+    "eagle3_k1": {
+      "speculative_config": {
+        "method": "eagle3",
+        "model": "RedHatAI/Qwen3-8B-speculator.eagle3",
+        "num_speculative_tokens": 1,
+        "attention_backend": "FLASHINFER",
+        "target_model_config": "ModelConfig(model='/workspace/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', model_weights='', runner='auto', convert='auto', tokenizer='/workspace/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', tokenizer_mode='auto', trust_remote_code=False, dtype=torch.bfloat16, seed=42, hf_config=Qwen3Config {\n  \"architectures\": [\n    \"Qwen3ForCausalLM\"\n  ],\n  \"attention_bias\": false,\n  \"attention_dropout\": 0.0,\n  \"bos_token_id\": 151643,\n  \"dtype\": \"bfloat16\",\n  \"eos_token_id\": 151645,\n  \"head_dim\": 128,\n  \"hidden_act\": \"silu\",\n  \"hidden_size\": 4096,\n  \"initializer_range\": 0.02,\n  \"intermediate_size\": 12288,\n  \"layer_types\": [\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\"\n  ],\n  \"max_position_embeddings\": 40960,\n  \"max_window_layers\": 36,\n  \"model_type\": \"qwen3\",\n  \"num_attention_heads\": 32,\n  \"num_hidden_layers\": 36,\n  \"num_key_value_heads\": 8,\n  \"rms_norm_eps\": 1e-06,\n  \"rope_parameters\": {\n    \"rope_theta\": 1000000,\n    \"rope_type\": \"default\"\n  },\n  \"rope_scaling\": null,\n  \"rope_theta\": 1000000,\n  \"sliding_window\": null,\n  \"tie_word_embeddings\": false,\n  \"transformers_version\": \"4.57.6\",\n  \"use_cache\": true,\n  \"use_sliding_window\": false,\n  \"vocab_size\": 151936\n}\n, hf_text_config=Qwen3Config {\n  \"architectures\": [\n    \"Qwen3ForCausalLM\"\n  ],\n  \"attention_bias\": false,\n  \"attention_dropout\": 0.0,\n  \"bos_token_id\": 151643,\n  \"dtype\": \"bfloat16\",\n  \"eos_token_id\": 151645,\n  \"head_dim\": 128,\n  \"hidden_act\": \"silu\",\n  \"hidden_size\": 4096,\n  \"initializer_range\": 0.02,\n  \"intermediate_size\": 12288,\n  \"layer_types\": [\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\"\n  ],\n  \"max_position_embeddings\": 40960,\n  \"max_window_layers\": 36,\n  \"model_type\": \"qwen3\",\n  \"num_attention_heads\": 32,\n  \"num_hidden_layers\": 36,\n  \"num_key_value_heads\": 8,\n  \"rms_norm_eps\": 1e-06,\n  \"rope_parameters\": {\n    \"rope_theta\": 1000000,\n    \"rope_type\": \"default\"\n  },\n  \"rope_scaling\": null,\n  \"rope_theta\": 1000000,\n  \"sliding_window\": null,\n  \"tie_word_embeddings\": false,\n  \"transformers_version\": \"4.57.6\",\n  \"use_cache\": true,\n  \"use_sliding_window\": false,\n  \"vocab_size\": 151936\n}\n, hf_config_path=None, allowed_local_media_path='', allowed_media_domains=None, revision=None, code_revision=None, tokenizer_revision=None, max_model_len=4672, spec_target_max_model_len=None, quantization=None, quantization_config=None, allow_deprecated_quantization=False, enforce_eager=False, enable_return_routed_experts=False, max_logprobs=20, logprobs_mode='raw_logprobs', use_fp64_gumbel=False, disable_sliding_window=False, disable_cascade_attn=True, skip_tokenizer_init=False, enable_prompt_embeds=False, served_model_name='/workspace/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', config_format='auto', hf_token=None, hf_overrides={}, generation_config='auto', override_generation_config={}, enable_sleep_mode=False, enable_cumem_allocator=False, model_impl='auto', override_attention_dtype=None, logits_processors=None, io_processor_plugin=None, renderer_num_workers=1, pooler_config=None, multimodal_config=None)",
+        "target_parallel_config": "ParallelConfig(pipeline_parallel_size=1, tensor_parallel_size=1, prefill_context_parallel_size=1, data_parallel_size=1, data_parallel_size_local=1, data_parallel_rank=0, data_parallel_rank_local=0, data_parallel_master_ip='127.0.0.1', data_parallel_rpc_port=29550, data_parallel_master_port=0, data_parallel_backend='mp', data_parallel_external_lb=False, data_parallel_hybrid_lb=False, is_moe_model=False, enable_expert_parallel=False, enable_ep_weight_filter=False, enable_eplb=False, eplb_config=EPLBConfig(window_size=1000, step_interval=3000, num_redundant_experts=0, log_balancedness=False, log_balancedness_interval=1, use_async=False, policy='default', communicator=None), expert_placement_strategy='linear', all2all_backend='allgather_reducescatter', max_parallel_loading_workers=None, disable_custom_all_reduce=False, enable_elastic_ep=False, enable_dbo=False, ubatch_size=0, dbo_decode_token_threshold=32, dbo_prefill_token_threshold=512, disable_nccl_for_dp_synchronization=True, ray_workers_use_nsight=False, ray_runtime_env=None, placement_group=None, distributed_executor_backend='uni', worker_cls='vllm.v1.worker.gpu_worker.Worker', sd_worker_cls='auto', worker_extension_cls='', master_addr='127.0.0.1', master_port=29501, node_rank=0, nnodes=1, numa_bind=False, numa_bind_nodes=None, numa_bind_cpus=None, distributed_timeout_seconds=None, cpu_distributed_timeout_seconds=None, world_size=1, rank=0, _data_parallel_master_port_list=[], _coord_store_port=0, decode_context_parallel_size=1, dcp_kv_cache_interleave_size=1, dcp_comm_backend='ag_rs', cp_kv_cache_interleave_size=1, data_parallel_index=0, _api_process_count=1, _api_process_rank=0)"
+      },
+      "cells_completed": 21,
+      "of": 21,
+      "buckets": {
+        "short": {
+          "pool": 181,
+          "mean_len": 168.3977900552486
+        },
+        "long": {
+          "pool": 45,
+          "mean_len": 1603.4444444444443
+        },
+        "mixed": {
+          "pool": 90,
+          "mean_len": 888.9666666666667
+        }
+      },
+      "async_scheduling": true
+    },
+    "eagle3_k2": {
+      "speculative_config": {
+        "method": "eagle3",
+        "model": "RedHatAI/Qwen3-8B-speculator.eagle3",
+        "num_speculative_tokens": 2,
+        "attention_backend": "FLASHINFER",
+        "target_model_config": "ModelConfig(model='/workspace/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', model_weights='', runner='auto', convert='auto', tokenizer='/workspace/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', tokenizer_mode='auto', trust_remote_code=False, dtype=torch.bfloat16, seed=42, hf_config=Qwen3Config {\n  \"architectures\": [\n    \"Qwen3ForCausalLM\"\n  ],\n  \"attention_bias\": false,\n  \"attention_dropout\": 0.0,\n  \"bos_token_id\": 151643,\n  \"dtype\": \"bfloat16\",\n  \"eos_token_id\": 151645,\n  \"head_dim\": 128,\n  \"hidden_act\": \"silu\",\n  \"hidden_size\": 4096,\n  \"initializer_range\": 0.02,\n  \"intermediate_size\": 12288,\n  \"layer_types\": [\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\"\n  ],\n  \"max_position_embeddings\": 40960,\n  \"max_window_layers\": 36,\n  \"model_type\": \"qwen3\",\n  \"num_attention_heads\": 32,\n  \"num_hidden_layers\": 36,\n  \"num_key_value_heads\": 8,\n  \"rms_norm_eps\": 1e-06,\n  \"rope_parameters\": {\n    \"rope_theta\": 1000000,\n    \"rope_type\": \"default\"\n  },\n  \"rope_scaling\": null,\n  \"rope_theta\": 1000000,\n  \"sliding_window\": null,\n  \"tie_word_embeddings\": false,\n  \"transformers_version\": \"4.57.6\",\n  \"use_cache\": true,\n  \"use_sliding_window\": false,\n  \"vocab_size\": 151936\n}\n, hf_text_config=Qwen3Config {\n  \"architectures\": [\n    \"Qwen3ForCausalLM\"\n  ],\n  \"attention_bias\": false,\n  \"attention_dropout\": 0.0,\n  \"bos_token_id\": 151643,\n  \"dtype\": \"bfloat16\",\n  \"eos_token_id\": 151645,\n  \"head_dim\": 128,\n  \"hidden_act\": \"silu\",\n  \"hidden_size\": 4096,\n  \"initializer_range\": 0.02,\n  \"intermediate_size\": 12288,\n  \"layer_types\": [\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\"\n  ],\n  \"max_position_embeddings\": 40960,\n  \"max_window_layers\": 36,\n  \"model_type\": \"qwen3\",\n  \"num_attention_heads\": 32,\n  \"num_hidden_layers\": 36,\n  \"num_key_value_heads\": 8,\n  \"rms_norm_eps\": 1e-06,\n  \"rope_parameters\": {\n    \"rope_theta\": 1000000,\n    \"rope_type\": \"default\"\n  },\n  \"rope_scaling\": null,\n  \"rope_theta\": 1000000,\n  \"sliding_window\": null,\n  \"tie_word_embeddings\": false,\n  \"transformers_version\": \"4.57.6\",\n  \"use_cache\": true,\n  \"use_sliding_window\": false,\n  \"vocab_size\": 151936\n}\n, hf_config_path=None, allowed_local_media_path='', allowed_media_domains=None, revision=None, code_revision=None, tokenizer_revision=None, max_model_len=4672, spec_target_max_model_len=None, quantization=None, quantization_config=None, allow_deprecated_quantization=False, enforce_eager=False, enable_return_routed_experts=False, max_logprobs=20, logprobs_mode='raw_logprobs', use_fp64_gumbel=False, disable_sliding_window=False, disable_cascade_attn=True, skip_tokenizer_init=False, enable_prompt_embeds=False, served_model_name='/workspace/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', config_format='auto', hf_token=None, hf_overrides={}, generation_config='auto', override_generation_config={}, enable_sleep_mode=False, enable_cumem_allocator=False, model_impl='auto', override_attention_dtype=None, logits_processors=None, io_processor_plugin=None, renderer_num_workers=1, pooler_config=None, multimodal_config=None)",
+        "target_parallel_config": "ParallelConfig(pipeline_parallel_size=1, tensor_parallel_size=1, prefill_context_parallel_size=1, data_parallel_size=1, data_parallel_size_local=1, data_parallel_rank=0, data_parallel_rank_local=0, data_parallel_master_ip='127.0.0.1', data_parallel_rpc_port=29550, data_parallel_master_port=0, data_parallel_backend='mp', data_parallel_external_lb=False, data_parallel_hybrid_lb=False, is_moe_model=False, enable_expert_parallel=False, enable_ep_weight_filter=False, enable_eplb=False, eplb_config=EPLBConfig(window_size=1000, step_interval=3000, num_redundant_experts=0, log_balancedness=False, log_balancedness_interval=1, use_async=False, policy='default', communicator=None), expert_placement_strategy='linear', all2all_backend='allgather_reducescatter', max_parallel_loading_workers=None, disable_custom_all_reduce=False, enable_elastic_ep=False, enable_dbo=False, ubatch_size=0, dbo_decode_token_threshold=32, dbo_prefill_token_threshold=512, disable_nccl_for_dp_synchronization=True, ray_workers_use_nsight=False, ray_runtime_env=None, placement_group=None, distributed_executor_backend='uni', worker_cls='vllm.v1.worker.gpu_worker.Worker', sd_worker_cls='auto', worker_extension_cls='', master_addr='127.0.0.1', master_port=29501, node_rank=0, nnodes=1, numa_bind=False, numa_bind_nodes=None, numa_bind_cpus=None, distributed_timeout_seconds=None, cpu_distributed_timeout_seconds=None, world_size=1, rank=0, _data_parallel_master_port_list=[], _coord_store_port=0, decode_context_parallel_size=1, dcp_kv_cache_interleave_size=1, dcp_comm_backend='ag_rs', cp_kv_cache_interleave_size=1, data_parallel_index=0, _api_process_count=1, _api_process_rank=0)"
+      },
+      "cells_completed": 21,
+      "of": 21,
+      "buckets": {
+        "short": {
+          "pool": 181,
+          "mean_len": 168.3977900552486
+        },
+        "long": {
+          "pool": 45,
+          "mean_len": 1603.4444444444443
+        },
+        "mixed": {
+          "pool": 90,
+          "mean_len": 888.9666666666667
+        }
+      },
+      "async_scheduling": true
+    },
+    "eagle3_k3": {
+      "speculative_config": {
+        "method": "eagle3",
+        "model": "RedHatAI/Qwen3-8B-speculator.eagle3",
+        "num_speculative_tokens": 3,
+        "attention_backend": "FLASHINFER",
+        "target_model_config": "ModelConfig(model='/workspace/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', model_weights='', runner='auto', convert='auto', tokenizer='/workspace/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', tokenizer_mode='auto', trust_remote_code=False, dtype=torch.bfloat16, seed=42, hf_config=Qwen3Config {\n  \"architectures\": [\n    \"Qwen3ForCausalLM\"\n  ],\n  \"attention_bias\": false,\n  \"attention_dropout\": 0.0,\n  \"bos_token_id\": 151643,\n  \"dtype\": \"bfloat16\",\n  \"eos_token_id\": 151645,\n  \"head_dim\": 128,\n  \"hidden_act\": \"silu\",\n  \"hidden_size\": 4096,\n  \"initializer_range\": 0.02,\n  \"intermediate_size\": 12288,\n  \"layer_types\": [\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\"\n  ],\n  \"max_position_embeddings\": 40960,\n  \"max_window_layers\": 36,\n  \"model_type\": \"qwen3\",\n  \"num_attention_heads\": 32,\n  \"num_hidden_layers\": 36,\n  \"num_key_value_heads\": 8,\n  \"rms_norm_eps\": 1e-06,\n  \"rope_parameters\": {\n    \"rope_theta\": 1000000,\n    \"rope_type\": \"default\"\n  },\n  \"rope_scaling\": null,\n  \"rope_theta\": 1000000,\n  \"sliding_window\": null,\n  \"tie_word_embeddings\": false,\n  \"transformers_version\": \"4.57.6\",\n  \"use_cache\": true,\n  \"use_sliding_window\": false,\n  \"vocab_size\": 151936\n}\n, hf_text_config=Qwen3Config {\n  \"architectures\": [\n    \"Qwen3ForCausalLM\"\n  ],\n  \"attention_bias\": false,\n  \"attention_dropout\": 0.0,\n  \"bos_token_id\": 151643,\n  \"dtype\": \"bfloat16\",\n  \"eos_token_id\": 151645,\n  \"head_dim\": 128,\n  \"hidden_act\": \"silu\",\n  \"hidden_size\": 4096,\n  \"initializer_range\": 0.02,\n  \"intermediate_size\": 12288,\n  \"layer_types\": [\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\",\n    \"full_attention\"\n  ],\n  \"max_position_embeddings\": 40960,\n  \"max_window_layers\": 36,\n  \"model_type\": \"qwen3\",\n  \"num_attention_heads\": 32,\n  \"num_hidden_layers\": 36,\n  \"num_key_value_heads\": 8,\n  \"rms_norm_eps\": 1e-06,\n  \"rope_parameters\": {\n    \"rope_theta\": 1000000,\n    \"rope_type\": \"default\"\n  },\n  \"rope_scaling\": null,\n  \"rope_theta\": 1000000,\n  \"sliding_window\": null,\n  \"tie_word_embeddings\": false,\n  \"transformers_version\": \"4.57.6\",\n  \"use_cache\": true,\n  \"use_sliding_window\": false,\n  \"vocab_size\": 151936\n}\n, hf_config_path=None, allowed_local_media_path='', allowed_media_domains=None, revision=None, code_revision=None, tokenizer_revision=None, max_model_len=4672, spec_target_max_model_len=None, quantization=None, quantization_config=None, allow_deprecated_quantization=False, enforce_eager=False, enable_return_routed_experts=False, max_logprobs=20, logprobs_mode='raw_logprobs', use_fp64_gumbel=False, disable_sliding_window=False, disable_cascade_attn=True, skip_tokenizer_init=False, enable_prompt_embeds=False, served_model_name='/workspace/adaspec/cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218', config_format='auto', hf_token=None, hf_overrides={}, generation_config='auto', override_generation_config={}, enable_sleep_mode=False, enable_cumem_allocator=False, model_impl='auto', override_attention_dtype=None, logits_processors=None, io_processor_plugin=None, renderer_num_workers=1, pooler_config=None, multimodal_config=None)",
+        "target_parallel_config": "ParallelConfig(pipeline_parallel_size=1, tensor_parallel_size=1, prefill_context_parallel_size=1, data_parallel_size=1, data_parallel_size_local=1, data_parallel_rank=0, data_parallel_rank_local=0, data_parallel_master_ip='127.0.0.1', data_parallel_rpc_port=29550, data_parallel_master_port=0, data_parallel_backend='mp', data_parallel_external_lb=False, data_parallel_hybrid_lb=False, is_moe_model=False, enable_expert_parallel=False, enable_ep_weight_filter=False, enable_eplb=False, eplb_config=EPLBConfig(window_size=1000, step_interval=3000, num_redundant_experts=0, log_balancedness=False, log_balancedness_interval=1, use_async=False, policy='default', communicator=None), expert_placement_strategy='linear', all2all_backend='allgather_reducescatter', max_parallel_loading_workers=None, disable_custom_all_reduce=False, enable_elastic_ep=False, enable_dbo=False, ubatch_size=0, dbo_decode_token_threshold=32, dbo_prefill_token_threshold=512, disable_nccl_for_dp_synchronization=True, ray_workers_use_nsight=False, ray_runtime_env=None, placement_group=None, distributed_executor_backend='uni', worker_cls='vllm.v1.worker.gpu_worker.Worker', sd_worker_cls='auto', worker_extension_cls='', master_addr='127.0.0.1', master_port=29501, node_rank=0, nnodes=1, numa_bind=False, numa_bind_nodes=None, numa_bind_cpus=None, distributed_timeout_seconds=None, cpu_distributed_timeout_seconds=None, world_size=1, rank=0, _data_parallel_master_port_list=[], _coord_store_port=0, decode_context_parallel_size=1, dcp_kv_cache_interleave_size=1, dcp_comm_backend='ag_rs', cp_kv_cache_interleave_size=1, data_parallel_index=0, _api_process_count=1, _api_process_rank=0)"
+      },
+      "cells_completed": 15,
+      "of": 21,
+      "buckets": {
+        "short": {
+          "pool": 181,
+          "mean_len": 168.3977900552486
+        },
+        "long": {
+          "pool": 45,
+          "mean_len": 1603.4444444444443
+        },
+        "mixed": {
+          "pool": 90,
+          "mean_len": 888.9666666666667
+        }
+      },
+      "async_scheduling": true
+    },
+    "none_k0": {
+      "speculative_config": null,
+      "cells_completed": 21,
+      "of": 21,
+      "buckets": {
+        "short": {
+          "pool": 181,
+          "mean_len": 168.3977900552486
+        },
+        "long": {
+          "pool": 45,
+          "mean_len": 1603.4444444444443
+        },
+        "mixed": {
+          "pool": 90,
+          "mean_len": 888.9666666666667
+        }
+      },
+      "async_scheduling": true
+    }
+  }
+}
