@@ -9,8 +9,8 @@ base_commit=$(git -C "$checkout" rev-parse "$controller_commit^")
 resume_dir=${1:-}
 action=${2:-}
 if [[ $# -gt 2 ]] || [[ -n "$resume_dir" && ! "$resume_dir" =~ ^/workspace/adaspec-controller\.[A-Za-z0-9]+$ ]] ||
-   [[ -n "$action" && ( -z "$resume_dir" || ! "$action" =~ ^--(check|sweep|sweep-eagle3)$ ) ]]; then
-    printf 'Usage: bash %s [remote pilot directory [--check|--sweep|--sweep-eagle3]]\n' "$0" >&2
+   [[ -n "$action" && ( -z "$resume_dir" || ! "$action" =~ ^--(check|sweep|sweep-eagle3|training-data)$ ) ]]; then
+    printf 'Usage: bash %s [remote pilot directory [--check|--sweep|--sweep-eagle3|--training-data]]\n' "$0" >&2
     exit 2
 fi
 
@@ -26,6 +26,9 @@ if [[ -n "$action" ]]; then
             ;;
         --check)
             printf '%s\n' 'results=results/controller-check'
+            ;;
+        --training-data)
+            printf '%s\n' 'results=results/eagle3-tree-training'
             ;;
     esac
     cat <<'CHECK_START'
@@ -49,6 +52,24 @@ for mode in target-only k0 k1 k2 k3; do
 done
 .venv/bin/python "$results/controller_pilot.py" summarize "$results"
 SWEEP
+    elif [[ "$action" == --training-data ]]; then
+        printf '%s\n' 'cat > "$results/history.patch" <<'"'"'ADASPEC_HISTORY'"'"''
+        git -C "$checkout" diff "$controller_commit" -- \
+            vllm/v1/core/sched/scheduler.py vllm/v1/spec_decode/dynamic/controller.py
+        cat <<'TRAINING'
+ADASPEC_HISTORY
+packages=$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
+patch="$PWD/$results/history.patch"
+if ! git -C "$packages" apply --reverse --check "$patch" 2>/dev/null; then
+    git -C "$packages" apply --check "$patch"
+    git -C "$packages" apply "$patch"
+fi
+for mode in k0 k1 k2 k3; do
+    .venv/bin/python "$results/controller_pilot.py" "$mode" "$results/$mode.json" \
+        --cases "$cases" --eagle3 --training
+done
+printf '\nTraining data saved under %s/%s\n' "$PWD" "$results"
+TRAINING
     else
         cat <<'CHECK'
 baseline=results/diagnostic-pinned/target-only.json

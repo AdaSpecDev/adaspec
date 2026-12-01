@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from dataclasses import asdict
 from functools import wraps
 import json
 import os
@@ -21,6 +22,7 @@ DATASET = "princeton-nlp/SWE-bench"
 DATASET_REVISION = "e48e2bd1e9fecd5bbd641e9414ac59da9f2e69f6"
 MODES = ("target-only", "k0", "k1", "k2", "k3")
 BATCH_SIZE = 4
+TRAIN_BATCH_SIZES = (1, 2, BATCH_SIZE)
 PROMPT_LIMIT = 2048
 OUTPUT_LIMIT = 64
 DIAGNOSTIC_STAGES = ("target", "draft", "sample")
@@ -56,6 +58,8 @@ def collect(
     baseline_path: Path | None = None,
     single_batch: bool = False,
     eagle3: bool = False,
+    training: bool = False,
+    tree_path: Path | None = None,
 ) -> None:
     os.environ["VLLM_USE_V2_MODEL_RUNNER"] = "0"
     os.environ["VLLM_ENABLE_V1_MULTIPROCESSING"] = "0"
@@ -75,10 +79,25 @@ def collect(
 
     decisions: list[int] = []
     proposals: list[tuple[int, int]] = []
+    history = None
+    warmup = False
+    observation = None
+    tree = None
+    if tree_path is not None:
+        from decision_tree_controller import DecisionTreeController
+
+        tree = DecisionTreeController(tree_path)
 
     class PilotController:
         def forward(self, batch: BatchMetadata) -> int:
-            if mode == "smoke":
+            nonlocal observation
+            if warmup:
+                return batch.max_k
+            if training and observation is None:
+                observation = asdict(batch)
+            if tree is not None:
+                k = tree.forward(batch)
+            elif mode == "smoke":
                 k = SMOKE_K_CYCLE[len(decisions) % len(SMOKE_K_CYCLE)]
             else:
                 k = int(mode[1:])
@@ -88,6 +107,12 @@ def collect(
 
     class PilotScheduler(Scheduler):
         draft_length_controller_cls = PilotController
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            nonlocal history
+            if training:
+                history = self.draft_acceptance_history
 
     engine_args = dict(
         revision=TARGET_REVISION,
@@ -218,9 +243,27 @@ def collect(
 
     rows = []
     for index in range(0, len(inputs), BATCH_SIZE):
+        if training:
+            if index == 0:
+                continue
+            if history is None:
+                raise RuntimeError("Training collection requires scheduler acceptance history")
+            # Use the same full-depth replay to expose every acceptance position.
+            history.clear()
+            warmup = True
+            reference = [
+                {"prompt_token_ids": ids}
+                for _, ids in inputs[index - BATCH_SIZE : index]
+            ]
+            llm.generate(reference, params, use_tqdm=False)
+            warmup = False
+            observation = None
         for events in stage_events.values():
             events.clear()
         batch = inputs[index : index + BATCH_SIZE]
+        if training:
+            size_index = (index // BATCH_SIZE - 1) % len(TRAIN_BATCH_SIZES)
+            batch = batch[: TRAIN_BATCH_SIZES[size_index]]
         prompts = [{"prompt_token_ids": token_ids} for _, token_ids in batch]
         torch.cuda.synchronize()
         started = time.perf_counter()
@@ -237,6 +280,10 @@ def collect(
                 seconds=seconds,
                 tokens=tokens,
             )
+            if training:
+                if observation is None:
+                    raise RuntimeError("No pre-decision batch observation was captured")
+                row["batch_metadata"] = observation
             if diagnose:
                 for stage, events in stage_events.items():
                     row[f"{stage}_calls"] = len(events)
@@ -279,7 +326,7 @@ def collect(
         probe=proposals,
     )
     output.write_text(json.dumps(result, indent=2) + "\n")
-    if mode != "target-only" and set(decisions) != {int(mode[1:])}:
+    if mode in MODES[1:] and set(decisions) != {int(mode[1:])}:
         raise RuntimeError(f"Unexpected scheduler decisions for {mode}: {set(decisions)}")
     if diagnose:
         summary = diagnostic_summary(mode, rows)
@@ -369,24 +416,34 @@ def summarize(directory: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=(*MODES, "smoke", "prepare", "summarize"))
+    parser.add_argument("mode", choices=(*MODES, "smoke", "prepare", "summarize", "tree"))
     parser.add_argument("path", type=Path)
     parser.add_argument("--cases", type=Path)
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--diagnose", action="store_true")
     parser.add_argument("--single-batch", action="store_true")
     parser.add_argument("--eagle3", action="store_true")
+    parser.add_argument("--training", action="store_true")
+    parser.add_argument("--tree", type=Path)
     args = parser.parse_args()
     if args.diagnose and args.mode not in MODES:
         parser.error("--diagnose requires a fixed benchmark mode")
-    if args.single_batch and args.mode not in MODES:
+    if args.single_batch and args.mode not in (*MODES, "tree"):
         parser.error("--single-batch requires a fixed benchmark mode")
-    if args.eagle3 and args.mode not in MODES:
+    if args.eagle3 and args.mode not in (*MODES, "tree"):
         parser.error("--eagle3 requires a fixed benchmark mode")
-    if args.mode in MODES and args.cases is None:
+    if args.mode in (*MODES, "tree") and args.cases is None:
         parser.error("collecting benchmark data requires --cases")
     if args.baseline is not None and (args.mode != "smoke" or args.cases is None):
         parser.error("--baseline requires smoke mode and --cases")
+    if args.training and (
+        args.mode not in MODES[1:] or not args.eagle3 or args.single_batch or args.diagnose
+    ):
+        parser.error("--training requires an EAGLE-3 fixed-K sweep over the saved cases")
+    if args.mode == "tree" and (args.tree is None or not args.eagle3):
+        parser.error("tree mode requires --tree and --eagle3")
+    if args.tree is not None and args.mode != "tree":
+        parser.error("--tree requires tree mode")
     if args.mode == "summarize":
         summarize(args.path)
     elif args.mode == "prepare":
@@ -396,6 +453,7 @@ def main() -> None:
             args.mode, args.path, args.cases,
             diagnose=args.diagnose, baseline_path=args.baseline,
             single_batch=args.single_batch, eagle3=args.eagle3,
+            training=args.training, tree_path=args.tree,
         )
 
 
