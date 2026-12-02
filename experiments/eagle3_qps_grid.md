@@ -20,4 +20,4 @@ Run from the parent of sibling `adaspec` and `vllm` checkouts, then paste into a
 bash adaspec/experiments/runpod_controller_pilot.sh --serving-qps-grid | pbcopy
 ```
 
-Results are in `results/eagle3-qps-grid/summary.json` under the printed pod directory.
+See the [QPS sweep results](eagle3_qps_grid_results.md) for the measured throughput tables. Each run saves its summary to `results/eagle3-qps-grid/summary.json` under the printed pod directory.
