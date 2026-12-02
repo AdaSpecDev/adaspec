@@ -30,7 +30,7 @@ BATCH_REPLAYS = 3
 SMOKE_K_CYCLE = (0, 1, 0, 2, 0, 3, 1, 2, 1, 3, 2, 3)
 
 
-def prepare(output: Path) -> None:
+def prepare(output: Path, case_count: int = 7 * BATCH_SIZE) -> None:
     from huggingface_hub import hf_hub_download
     from pyarrow import parquet
 
@@ -43,10 +43,24 @@ def prepare(output: Path) -> None:
     rows = parquet.read_table(
         source, columns=["instance_id", "repo", "problem_statement"]
     ).to_pylist()
-    # The first batch warms up each engine. The next six batches are measured.
-    cases = random.Random(42).sample(rows, 7 * BATCH_SIZE)
+    cases = random.Random(42).sample(rows, case_count)
     output.write_text(json.dumps(cases, indent=2) + "\n")
     print(f"Selected {len(cases)} cases from {DATASET} test", flush=True)
+
+
+def encode_cases(tokenizer, source: Path) -> list[tuple[str, list[int]]]:
+    return [
+        (
+            case["instance_id"],
+            tokenizer.encode(
+                f"Repository: {case['repo']}\n\n{case['problem_statement']}",
+                add_special_tokens=False,
+                truncation=True,
+                max_length=PROMPT_LIMIT,
+            ),
+        )
+        for case in json.loads(source.read_text())
+    ]
 
 
 def collect(
@@ -82,6 +96,10 @@ def collect(
     history = None
     warmup = False
     observation = None
+    probe_batch_size = 0
+    probe_batch: BatchMetadata | None = None
+    probe_shape: tuple[tuple[int, ...], int] | None = None
+    probe_events = None
     tree = None
     if tree_path is not None:
         from decision_tree_controller import DecisionTreeController
@@ -90,9 +108,11 @@ def collect(
 
     class PilotController:
         def forward(self, batch: BatchMetadata) -> int:
-            nonlocal observation
+            nonlocal observation, probe_batch
             if warmup:
                 return batch.max_k
+            if probe_batch_size:
+                probe_batch = batch
             if training and observation is None:
                 observation = asdict(batch)
             if tree is not None:
@@ -113,6 +133,21 @@ def collect(
             nonlocal history
             if training:
                 history = self.draft_acceptance_history
+
+        def schedule(self, throttle_prefills: bool = False):
+            nonlocal probe_shape
+            output = super().schedule(throttle_prefills)
+            if probe_batch_size and probe_events is None:
+                probe_shape = None
+                if (
+                    probe_batch is not None
+                    and len(output.num_scheduled_tokens) == probe_batch_size
+                    and probe_batch.scheduled_prefill_tokens == 0
+                ):
+                    draft_tokens = sum(map(len, output.scheduled_spec_decode_tokens.values()))
+                    if output.total_num_scheduled_tokens == probe_batch_size + draft_tokens:
+                        probe_shape = probe_batch.context_lengths, draft_tokens
+            return output
 
     engine_args = dict(
         revision=TARGET_REVISION,
@@ -144,6 +179,26 @@ def collect(
     llm = LLM(model=TARGET, **engine_args)
 
     stage_events = {stage: [] for stage in DIAGNOSTIC_STAGES}
+    if training:
+        from vllm.v1.worker.gpu_model_runner import GPUModelRunner
+
+        forward = GPUModelRunner._model_forward
+
+        @wraps(forward)
+        def probe_forward(*args, **kwargs):
+            nonlocal probe_events
+            if probe_shape is None or probe_events is not None:
+                return forward(*args, **kwargs)
+            start = torch.cuda.Event(enable_timing=True)
+            end = torch.cuda.Event(enable_timing=True)
+            start.record()
+            result = forward(*args, **kwargs)
+            end.record()
+            probe_events = probe_shape, start, end
+            return result
+
+        GPUModelRunner._model_forward = probe_forward
+
     if diagnose:
         from vllm.v1.worker.gpu_model_runner import GPUModelRunner
 
@@ -184,24 +239,15 @@ def collect(
 
     output_limit = 32 if mode == "smoke" and baseline_path is None else OUTPUT_LIMIT
     params = SamplingParams(temperature=0, max_tokens=output_limit, ignore_eos=True)
+    if training:
+        probe_params = SamplingParams(temperature=0, max_tokens=8, ignore_eos=True)
     tokenizer = llm.get_tokenizer()
     if mode == "smoke" and baseline_path is None:
         token = tokenizer.encode(" hello", add_special_tokens=False)[0]
         inputs = [("generated", [token] * 128)]
     else:
         assert cases_path is not None
-        inputs = [
-            (
-                case["instance_id"],
-                tokenizer.encode(
-                    f"Repository: {case['repo']}\n\n{case['problem_statement']}",
-                    add_special_tokens=False,
-                    truncation=True,
-                    max_length=PROMPT_LIMIT,
-                ),
-            )
-            for case in json.loads(cases_path.read_text())
-        ]
+        inputs = encode_cases(tokenizer, cases_path)
         if diagnose or single_batch:
             first_measured_batch = inputs[BATCH_SIZE : 2 * BATCH_SIZE]
             if len(first_measured_batch) != BATCH_SIZE:
@@ -284,6 +330,20 @@ def collect(
                 if observation is None:
                     raise RuntimeError("No pre-decision batch observation was captured")
                 row["batch_metadata"] = observation
+                # Time only the first full decode forward in a short separate replay.
+                probe_batch_size = len(batch)
+                probe_batch = probe_shape = probe_events = None
+                llm.generate(prompts, probe_params, use_tqdm=False)
+                probe_batch_size = 0
+                probe_shape = None
+                torch.cuda.synchronize()
+                if probe_events is not None:
+                    (lengths, draft_tokens), start, end = probe_events
+                    row["verification_probe"] = dict(
+                        context_lengths=lengths,
+                        draft_tokens=draft_tokens,
+                        target_ms=start.elapsed_time(end),
+                    )
             if diagnose:
                 for stage, events in stage_events.items():
                     row[f"{stage}_calls"] = len(events)

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import json
 import math
 from pathlib import Path
+import statistics
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -18,6 +19,9 @@ def features(
     lengths: tuple[int, ...],
     drafted: tuple[int, ...] = (),
     accepted: tuple[int, ...] = (),
+    *,
+    scheduled_prefill_tokens: int | None = None,
+    verification_ms_per_token: float | None = None,
 ) -> dict[str, float]:
     """Encode controller inputs before the current K has been chosen."""
     if not lengths:
@@ -28,6 +32,10 @@ def features(
         "max_context": max(lengths),
         "context_range": max(lengths) - min(lengths),
     }
+    if scheduled_prefill_tokens is not None:
+        result["scheduled_prefill_tokens"] = scheduled_prefill_tokens
+    if verification_ms_per_token is not None:
+        result["verification_ms_per_token"] = verification_ms_per_token
     for i, (offered, survived) in enumerate(zip(drafted, accepted, strict=True), 1):
         if not 0 <= survived <= offered:
             raise ValueError(f"Invalid acceptance counts at position {i}")
@@ -42,7 +50,53 @@ class TrainingBatch:
     throughput: tuple[float, ...]
 
 
-def train(batches: list[TrainingBatch], max_depth: int = 3, min_leaf: int = 2) -> dict:
+def fit_verification_cost(runs: list[dict]) -> dict[str, list[tuple[float, float]]]:
+    """Pair pure decode forwards at identical context lengths."""
+    traces: dict[tuple[int, ...], dict[int, list[float]]] = {}
+    for run in runs:
+        for row in run["rows"]:
+            probe = row.get("verification_probe")
+            if probe is None:
+                continue
+            lengths = tuple(sorted(probe["context_lengths"]))
+            count = probe["draft_tokens"]
+            elapsed_ms = probe["target_ms"]
+            if not lengths or count < 0 or not math.isfinite(elapsed_ms) or elapsed_ms <= 0:
+                raise ValueError("Invalid verification probe")
+            traces.setdefault(lengths, {}).setdefault(count, []).append(elapsed_ms)
+
+    points: dict[str, list[tuple[float, float]]] = {}
+    for lengths, levels in traces.items():
+        timings = sorted((count, statistics.median(ms)) for count, ms in levels.items())
+        slopes = [
+            (hi_ms - lo_ms) / (hi_count - lo_count)
+            for (lo_count, lo_ms), (hi_count, hi_ms) in zip(timings, timings[1:])
+        ]
+        if slopes:
+            cost = max(0.0, statistics.median(slopes))
+            points.setdefault(str(len(lengths)), []).append((statistics.mean(lengths), cost))
+    return points
+
+
+def estimate_verification_cost(
+    lengths: tuple[int, ...], calibration: dict[str, list[tuple[float, float]]]
+) -> float | None:
+    if not calibration:
+        return None
+    points = calibration.get(str(len(lengths)))
+    if not points:
+        return -1.0
+    mean = statistics.mean(lengths)
+    return min(points, key=lambda point: abs(point[0] - mean))[1]
+
+
+def train(
+    batches: list[TrainingBatch],
+    max_depth: int = 3,
+    min_leaf: int = 2,
+    *,
+    verification_calibration: dict[str, list[tuple[float, float]]] | None = None,
+) -> dict:
     """Split batches to minimize the throughput lost by a leaf's fixed action."""
     if not batches or max_depth < 0 or min_leaf < 1:
         raise ValueError("Training needs batches, nonnegative depth and a positive leaf size")
@@ -91,6 +145,7 @@ def train(batches: list[TrainingBatch], max_depth: int = 3, min_leaf: int = 2) -
         schema_version=1,
         max_k=ACTIONS[-1],
         training_batches=len(batches),
+        verification_calibration=verification_calibration or {},
         tree=grow(list(range(len(batches))), max_depth),
     )
 
@@ -107,7 +162,13 @@ class DecisionTreeController:
         node = self.model["tree"]
         if "k" not in node:
             observed = features(
-                batch.context_lengths, batch.drafted_by_position, batch.accepted_by_position
+                batch.context_lengths,
+                batch.drafted_by_position,
+                batch.accepted_by_position,
+                scheduled_prefill_tokens=getattr(batch, "scheduled_prefill_tokens", None),
+                verification_ms_per_token=estimate_verification_cost(
+                    batch.context_lengths, self.model.get("verification_calibration", {})
+                ),
             )
             while "k" not in node:
                 value = observed[node["feature"]]
@@ -115,7 +176,7 @@ class DecisionTreeController:
         return node["k"]
 
 
-def from_runs(directory: Path) -> list[TrainingBatch]:
+def from_runs(directory: Path) -> tuple[list[TrainingBatch], dict]:
     """Join fixed-K replays on request IDs and the same starting observation."""
     runs = [json.loads((directory / f"k{k}.json").read_text()) for k in ACTIONS]
     if any(run["mode"] != f"k{k}" for k, run in zip(ACTIONS, runs, strict=True)):
@@ -123,8 +184,9 @@ def from_runs(directory: Path) -> list[TrainingBatch]:
     identity = ("target", "target_revision", "draft", "draft_revision", "gpu", "vllm")
     if any(any(run[key] != runs[0][key] for key in identity) for run in runs[1:]):
         raise ValueError("Fixed-K files use different models or runtime configurations")
+    calibration = fit_verification_cost(runs)
     totals: dict[
-        tuple[tuple[str, ...], tuple[int, ...], tuple[int, ...], tuple[int, ...]],
+        tuple[tuple[str, ...], tuple[int, ...], tuple[int, ...], tuple[int, ...], int | None],
         list[tuple[int, float]],
     ] = {}
     for rows in zip(*(run["rows"] for run in runs), strict=True):
@@ -137,7 +199,8 @@ def from_runs(directory: Path) -> list[TrainingBatch]:
         lengths = tuple(metadata.get("context_lengths", initial["prompt_tokens"]))
         drafted = tuple(metadata.get("drafted_by_position", ()))
         accepted = tuple(metadata.get("accepted_by_position", ()))
-        key = tuple(initial["instances"]), lengths, drafted, accepted
+        prefill = metadata.get("scheduled_prefill_tokens")
+        key = tuple(initial["instances"]), lengths, drafted, accepted, prefill
         buckets = totals.setdefault(key, [(0, 0.0) for _ in ACTIONS])
         for k, row in zip(ACTIONS, rows, strict=True):
             token_count = sum(len(tokens) for tokens in row["tokens"])
@@ -146,13 +209,20 @@ def from_runs(directory: Path) -> list[TrainingBatch]:
                 raise ValueError("A replay needs positive token count and finite elapsed time")
             old_tokens, old_seconds = buckets[k]
             buckets[k] = (old_tokens + token_count, old_seconds + seconds)
-    return [
+    batches = [
         TrainingBatch(
-            features(lengths, drafted, accepted),
+            features(
+                lengths,
+                drafted,
+                accepted,
+                scheduled_prefill_tokens=prefill,
+                verification_ms_per_token=estimate_verification_cost(lengths, calibration),
+            ),
             tuple(tokens / seconds for tokens, seconds in buckets),
         )
-        for (_, lengths, drafted, accepted), buckets in totals.items()
+        for (_, lengths, drafted, accepted, prefill), buckets in totals.items()
     ]
+    return batches, calibration
 
 
 def main() -> None:
@@ -161,8 +231,9 @@ def main() -> None:
     parser.add_argument("output", type=Path)
     parser.add_argument("--summary-batch-size", type=int)
     args = parser.parse_args()
+    calibration = None
     if args.source.is_dir():
-        batches = from_runs(args.source)
+        batches, calibration = from_runs(args.source)
     else:
         if args.summary_batch_size is None or args.summary_batch_size < 1:
             parser.error("a one-batch summary requires --summary-batch-size")
@@ -176,7 +247,7 @@ def main() -> None:
                 tuple(rates[f"k{k}"] for k in ACTIONS),
             )
         ]
-    model = train(batches)
+    model = train(batches, verification_calibration=calibration)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(model, indent=2) + "\n")
     print(f"Trained on {len(batches)} distinct batch observations. Wrote {args.output}.")
