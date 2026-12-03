@@ -113,7 +113,11 @@
       We used *coding tasks only*, with SWE-bench issue descriptions as prompts,
       Qwen3-8B as the target, and the RedHatAI Qwen3-8B EAGLE-3 speculator as the drafter.
       #v(gap.paragraph)
-      #figure-slot(150pt)
+      #image(
+        "figures/initial-controller.png",
+        width: 100%,
+        alt: "AdaSpec v0.1 architecture. A decision tree implements the controller protocol and returns an integer draft length K. The vLLM CPU scheduler checks K against the configured bounds and sends the batch and K to the GPU draft and target models.",
+      )
       #v(gap.paragraph)
       Inputs included batch size, context-length statistics, prefill, recent
       acceptance, and estimated verification cost. Unfortunately, the tree

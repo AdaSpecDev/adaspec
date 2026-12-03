@@ -11,7 +11,7 @@ pdfinfo -box AdaSpec-poster.pdf
 pdfimages -list AdaSpec-poster.pdf
 ```
 
-The PDF should have one 2,592 × 3,456 pt page. The proof has figure slots for the initial architecture and controller. The checked-in controller SVG was positioned manually and drawn with D2 0.7.1’s sketch renderer. To preview changes to the editable graph with the D2 CLI, run `d2 --sketch controller.d2 controller-preview.svg` outside the build.
+The PDF should have one 2,592 × 3,456 pt page. The proof uses the supplied Excalidraw PNG for the initial architecture and reserves a figure slot for the controller. The checked-in controller SVG was positioned manually and drawn with D2 0.7.1’s sketch renderer. To preview changes to the editable graph with the D2 CLI, run `d2 --sketch controller.d2 controller-preview.svg` outside the build.
 
 The chart inputs and their provenance are in [source-values.json](source-values.json). The pilot leaf is recorded in `../results/eagle3-tree-training/trained-tree.json`. The author byline follows the project proposal in `../AdaSpec.pdf`.
 
