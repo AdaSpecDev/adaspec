@@ -17,7 +17,7 @@ def summarize(directory):
         (s, r, k)
         for s in scenarios
         for r in range(metadata["repeats"])
-        for k in ("1", "2", "3", "dynamic")
+        for k in ("1", "2", "3", "dynamic", "oracle")
     }
     if keyed.keys() != expected or len(keyed) != len(runs):
         raise ValueError(
@@ -27,7 +27,7 @@ def summarize(directory):
     for scenario in scenarios:
         groups = {
             k: [keyed[scenario, i, k] for i in range(metadata["repeats"])]
-            for k in ("1", "2", "3", "dynamic")
+            for k in ("1", "2", "3", "dynamic", "oracle")
         }
         medians = {
             k: statistics.median(r["metrics"]["output_tok_s"] for r in group)
@@ -61,6 +61,11 @@ def summarize(directory):
                 best_static_p95_latency_ms=statistics.median(
                     r["metrics"]["latency_ms_p95"] for r in groups[best]
                 ),
+                oracle_gain_pct=[
+                    100 * (a["metrics"]["output_tok_s"] /
+                           b["metrics"]["output_tok_s"] - 1)
+                    for a, b in zip(groups["dynamic"], groups["oracle"])
+                ],
             )
         )
     (directory / "summary.json").write_text(json.dumps(rows, indent=2) + "\n")

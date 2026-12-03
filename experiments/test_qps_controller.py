@@ -1,7 +1,10 @@
 import unittest
+import tempfile
+from pathlib import Path
 from types import SimpleNamespace
 
-from qps_controller import QPSController
+from qps_controller import QPSController, load_results
+from validate_qps import OfferedSignals, OracleController, reset, trace
 
 
 def signals(now, qps, cv=0, drafted=64):
@@ -72,6 +75,45 @@ class QPSTests(unittest.TestCase):
         p = self.policy()
         self.assertEqual(p.forward(signals(0, 192, drafted=31)), 1)
         self.assertEqual(p.forward(signals(1, 192, drafted=32)), 3)
+
+    def test_custom_calibration_table(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "table.md"
+            path.write_text(Path(__file__).with_name(
+                "eagle3_qps_grid_results.md").read_text().replace(
+                    "3,093.09", "2,900.00", 1))
+            tables = load_results(path)
+            self.assertEqual(tables["steady"][64][0], 2900)
+            self.assertEqual(QPSController(results_path=path).tables, tables)
+
+    def test_offered_signal_steady_and_bursty(self):
+        prompts = [(str(i), []) for i in range(256)]
+        steady = OfferedSignals(trace(prompts, [(64, 1)]))
+        steady.update(1.5)
+        self.assertAlmostEqual(steady.cv, 0)
+        self.assertGreater(steady.qps, 0)
+        bursty = OfferedSignals(trace(prompts, [(64, 16)]))
+        bursty.update(0.3)
+        self.assertGreater(bursty.cv, 1.5)
+
+    def test_oracle_uses_measured_phase_winner(self):
+        oracle = OracleController({0: 1, 1: 3})
+        self.assertEqual(oracle.forward(signals(0, 64)), 1)
+        oracle.set_phase(1)
+        self.assertEqual(oracle.forward(signals(1, 128)), 3)
+        self.assertTrue(oracle.last_selection["changed"])
+
+    def test_fixed_mode_does_not_need_a_calibration_table(self):
+        scheduler = SimpleNamespace(
+            draft_acceptance_history=SimpleNamespace(clear=lambda: None),
+            draft_arrival_history=SimpleNamespace(arrivals=[]),
+        )
+        state = dict(
+            decisions=[], proposals=[], steps=[], decision_us=[],
+            scheduler=scheduler,
+        )
+        reset(state, 1)
+        self.assertIsNone(state["policy"])
 
 
 if __name__ == '__main__':

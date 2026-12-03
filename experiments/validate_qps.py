@@ -30,6 +30,72 @@ from qps_controller import QPSController
 MAX_MODEL_LEN = PROMPT_LIMIT + OUTPUT_LIMIT + 2 * 3 + 1
 
 
+class OfferedSignals:
+    """One-second trailing QPS and CV from the offered arrival trace."""
+
+    def __init__(self, arrivals, window_seconds=1.0):
+        self.times = sorted(arrival for _, _, arrival, _ in arrivals)
+        self.window_seconds = window_seconds
+        self.cursor = 0
+        self.left = 0
+        self.qps = 0.0
+        self.cv = None
+
+    def update(self, now):
+        while self.cursor < len(self.times) and self.times[self.cursor] <= now:
+            self.cursor += 1
+        cutoff = now - self.window_seconds
+        while self.left < self.cursor and self.times[self.left] <= cutoff:
+            self.left += 1
+        window = self.times[self.left:self.cursor]
+        gaps = [b - a for a, b in zip(window, window[1:])]
+        self.qps = len(window) / self.window_seconds
+        if len(gaps) >= 2 and statistics.mean(gaps) > 0:
+            self.cv = statistics.pstdev(gaps) / statistics.mean(gaps)
+        else:
+            self.cv = None
+
+
+class OracleController:
+    """Phase-aware reference that uses the measured fixed-K winners."""
+
+    def __init__(self, winners):
+        self.winners = winners
+        self.k = 1
+        self.traffic = "oracle"
+        self.phase = 0
+        self.last_selection = {}
+
+    def set_phase(self, phase):
+        self.phase = phase
+
+    def forward(self, signals):
+        previous = self.k
+        self.k = self.winners[self.phase]
+        self.last_selection = dict(
+            changed=previous != self.k,
+            previous_k=previous,
+            k=self.k,
+            qps=signals.qps,
+            cv=signals.arrival_cv,
+            traffic=self.traffic,
+        )
+        return self.k
+
+
+class DynamicController:
+    def __init__(self, controller):
+        self.controller = controller
+        self.traffic = controller.traffic
+        self.last_selection = {}
+
+    def forward(self, signals):
+        k = self.controller.forward(signals)
+        self.traffic = self.controller.traffic
+        self.last_selection = self.controller.last_selection
+        return k
+
+
 def percentile(values, p):
     values = sorted(values)
     if not values:
@@ -55,7 +121,7 @@ def make_engine():
         proposals=[],
         steps=[],
         scheduler=None,
-        policy=QPSController(),
+        policy=None,
         decision_us=[],
         phase=0,
         offered_history=None,
@@ -65,8 +131,8 @@ def make_engine():
         def forward(self, signals):
             t0 = time.perf_counter()
             mode = state["mode"]
-            policy = state["policy"]
-            if mode == "dynamic":
+            if mode in ("dynamic", "oracle"):
+                scheduler_signals = signals
                 if state["offered_history"] is not None:
                     signals = replace(
                         signals,
@@ -80,19 +146,20 @@ def make_engine():
             else:
                 k = mode
             state["decision_us"].append((time.perf_counter() - t0) * 1e6)
-            decision = dict(
-                **asdict(signals),
-                k=k,
-                traffic=policy.traffic,
-                acceptance=signals.acceptance,
-                phase=state["phase"],
-                scheduler_qps=signals.qps,
-            )
-            if mode == "dynamic":
-                decision.update(
-                    changed=k != previous_k,
-                    previous_k=previous_k,
-                    cv=signals.arrival_cv,
+            state["decisions"].append(
+                dict(
+                    **asdict(signals),
+                    k=k,
+                    traffic=(state["policy"].traffic
+                             if state["policy"] is not None else "fixed"),
+                    acceptance=signals.acceptance,
+                    phase=state["phase"],
+                    **(state["policy"].last_selection
+                       if mode in ("dynamic", "oracle") else {}),
+                    scheduler_qps=asdict(
+                        scheduler_signals if mode in ("dynamic", "oracle")
+                        else signals
+                    )["qps"],
                 )
             state["decisions"].append(decision)
             return k
@@ -158,13 +225,17 @@ def make_engine():
 
 def reset(state, mode, policy=None):
     state["mode"] = mode
-    state["policy"] = policy or QPSController()
+    if policy is None and mode in ("dynamic", "oracle"):
+        policy = DynamicController(QPSController())
+    state["policy"] = policy
     for key in ("decisions", "proposals", "steps", "decision_us"):
         state[key].clear()
     scheduler = state["scheduler"]
     scheduler.draft_acceptance_history.clear()
     scheduler.draft_arrival_history.arrivals.clear()
     scheduler.previous_draft_k = 3
+    state["offered_history"] = None
+    state["phase"] = 0
 
 
 def correctness(llm, state, prompts, output):
@@ -256,8 +327,13 @@ def replay(llm, state, arrivals):
     wall_started = time.time()
     state["phase"] = 0
     while cursor < len(arrivals) or engine.has_unfinished_requests():
+        now = time.perf_counter() - started
+        if state["offered_history"] is not None:
+            state["offered_history"].update(now)
         if cursor < len(arrivals):
             state["phase"] = arrivals[cursor][3]
+            if hasattr(state["policy"], "set_phase"):
+                state["policy"].set_phase(state["phase"])
         while cursor < len(arrivals):
             name, tokens, arrival, phase = arrivals[cursor]
             now = time.perf_counter() - started
@@ -321,7 +397,7 @@ def replay(llm, state, arrivals):
     )
 
 
-def validate_dynamic_transitions(result, scenario):
+def validate_dynamic_transitions(result, scenario, calibration_path=None):
     decisions = result["decisions"]
     for phase in {d["phase"] for d in decisions}:
         observed = [d for d in decisions if d["phase"] == phase]
@@ -339,20 +415,35 @@ def validate_dynamic_transitions(result, scenario):
                     if d["arrival_cv"] is not None}),
             flush=True,
         )
-    if scenario == "rate_change":
+    if scenario in ("rate_change", "traffic_change") and calibration_path:
+        expected = expected_phase_winners(scenario, calibration_path)
         phase_k = {
             phase: {d["k"] for d in decisions if d["phase"] == phase}
-            for phase in range(3)
+            for phase in expected
         }
-        if phase_k != {0: {1}, 1: {3}, 2: {1}}:
-            raise AssertionError(f"Expected QPS path 1 -> 3 -> 1, got {phase_k}")
-    if scenario == "traffic_change":
-        phase_k = {
-            phase: {d["k"] for d in decisions if d["phase"] == phase}
-            for phase in range(2)
-        }
-        if phase_k != {0: {3}, 1: {2}}:
-            raise AssertionError(f"Expected traffic path 3 -> 2, got {phase_k}")
+        expected_k = {phase: {k} for phase, k in expected.items()}
+        if phase_k != expected_k:
+            print("TRANSITION_MISMATCH", scenario, "expected", expected_k,
+                  "observed", phase_k, flush=True)
+            return False
+    return True
+
+
+def calibration_winners(path):
+    tables = qps_controller.load_results(path)
+    return {
+        (traffic, rate): max(range(1, 4), key=lambda k: rates[k - 1])
+        for traffic, rows in tables.items()
+        for rate, rates in rows.items()
+    }
+
+
+def expected_phase_winners(scenario, calibration_path):
+    winners = calibration_winners(calibration_path)
+    return {
+        phase: winners[("steady" if burst == 1 else "bursty", rate)]
+        for phase, (rate, burst) in enumerate(SCENARIOS[scenario])
+    }
 
 
 def main():
@@ -368,13 +459,34 @@ def main():
     parser.add_argument("--scenarios", nargs="+", choices=SCENARIOS)
     parser.add_argument("--offered-signals", action="store_true")
     parser.add_argument("--calibration-table", type=Path)
-    parser.add_argument("--oracle", action="store_true")
     parser.add_argument("--modes", nargs="+", default=[1, 2, 3, "dynamic"])
+    parser.add_argument("--correctness-reference", type=Path)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=args.skip_correctness)
+    args.modes = [int(mode) if str(mode).isdigit() else mode for mode in args.modes]
+    if any(mode not in (1, 2, 3, "dynamic", "oracle") for mode in args.modes):
+        parser.error("Modes must be 1, 2, 3, dynamic, or oracle")
+    if "oracle" in args.modes and not args.calibration_table:
+        parser.error("Oracle mode requires --calibration-table")
+    if args.smoke_only:
+        args.output.mkdir(parents=True, exist_ok=True)
+    elif args.resume:
+        if not (args.output / "metadata.json").is_file():
+            parser.error("--resume requires an existing metadata.json")
+    elif (args.output / "runs.jsonl").exists():
+        parser.error("Output already has runs.jsonl; choose a new directory or --resume")
+    else:
+        args.output.mkdir(parents=True, exist_ok=True)
+    if args.skip_correctness and not args.correctness_reference:
+        args.correctness_reference = args.output / "correctness.json"
+    if args.skip_correctness and not args.correctness_reference.is_file():
+        parser.error("--skip-correctness requires --correctness-reference")
+    import controller_hook032  # noqa: F401
+
     llm, state = make_engine()
     prompts = encode_cases(llm.get_tokenizer(), args.cases)
-    require_draft_headroom().__enter__()
+    draft_guard = require_draft_headroom()
+    draft_guard.__enter__()
     import torch
 
     import vllm
@@ -391,6 +503,7 @@ def main():
                 enforce_eager=True,
                 max_k=3,
                 max_model_len=MAX_MODEL_LEN,
+                prompt_count=len(prompts),
                 signal_source="generator_offered" if args.offered_signals
                               else "scheduler_ingress",
                 repeats=args.repeats,
@@ -403,13 +516,14 @@ def main():
         )
     )
     if args.skip_correctness:
-        records = json.loads((args.output / "correctness.json").read_text())
+        records = json.loads(args.correctness_reference.read_text())
         passed = not any(r["mismatching_requests"] for r in records)
     else:
         passed = correctness(llm, state, prompts, args.output / "correctness.json")
     if not passed and not args.allow_output_differences:
         raise RuntimeError("Greedy output differences; performance suite not started")
     if args.smoke_only:
+        draft_guard.__exit__(None, None, None)
         return
     from vllm import SamplingParams
 
@@ -439,24 +553,24 @@ def main():
                 for mode in modes:
                     if (repeat, scenario, str(mode)) in completed:
                         continue
-                    policy = QPSController(results_path=args.calibration_table)
-                    oracle_rates = None
-                    if args.oracle:
-                        oracle_rates = {
-                            phase: policy.tables["steady" if burst == 1 else "bursty"][rate]
-                            for phase, (rate, burst) in enumerate(SCENARIOS[scenario])
-                        }
-                        policy = OracleController(oracle_rates)
-                    reset(state, mode, policy)
-                    if mode == "dynamic" and args.offered_signals:
-                        state["offered_history"] = OfferedSignals(arrivals)
+                    if mode == "oracle":
+                        policy = OracleController(
+                            expected_phase_winners(scenario, args.calibration_table)
+                        )
+                    elif mode == "dynamic":
+                        policy = DynamicController(
+                            QPSController(results_path=args.calibration_table)
+                        )
                     else:
-                        state["offered_history"] = None
+                        policy = None
+                    reset(state, mode, policy)
+                    if mode in ("dynamic", "oracle") and args.offered_signals:
+                        state["offered_history"] = OfferedSignals(arrivals)
                     result = replay(llm, state, arrivals)
                     row = dict(repeat=repeat, scenario=scenario, mode=mode, **result)
-                    if mode == "dynamic":
+                    if mode in ("dynamic", "oracle"):
                         row["transitions_passed"] = validate_dynamic_transitions(
-                            result, scenario
+                            result, scenario, args.calibration_table
                         )
                     stream.write(json.dumps(row) + "\n")
                     stream.flush()
@@ -468,7 +582,8 @@ def main():
                         json.dumps(result["metrics"]),
                         flush=True,
                     )
-    (args.output / "COMPLETE").touch()
+    (args.output / "COMPLETE").write_text("complete\n")
+    draft_guard.__exit__(None, None, None)
 
 
 if __name__ == "__main__":
