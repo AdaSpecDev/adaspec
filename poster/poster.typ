@@ -54,10 +54,6 @@
 #let caption(body) = text(size: type-size.detail, fill: muted, body)
 #let hairline = line(length: 100%, stroke: 1.2pt + rule)
 #let results-divider = [#v(gap.small)#hairline#v(gap.small)]
-#let figure-slot(height) = block(
-  width: 100%, height: scaled(height), stroke: 1pt + rule,
-  align(center + horizon, caption[Insert figure here]),
-)
 #let poster-figure(name, alt, note: none) = [
   #image("figures/" + name + ".svg", width: 100%, alt: alt)
   #if note != none { [#v(gap.small)#caption(note)] }
@@ -130,13 +126,17 @@
 
     #section([Controller Design and Implementation], [
       The vLLM fork passes `ControllerSignals` to the draft-length controller.
-      The sweep-based `QPSController` uses interarrival variability to select the
-      steady or bursty table, then proposes the $K$ with the highest median
-      throughput at the nearest measured QPS.
+      The sweep-based `QPSController` divides the SD of arrival gaps by their mean
+      to choose the steady or bursty table. It proposes the $K$ with the highest
+      median throughput at the nearest measured QPS.
       #v(gap.small)
       #caption[Pass `scheduler_cls=qps_controller.make_scheduler()` to `vllm.LLM`.]
       #v(gap.paragraph)
-      #figure-slot(855pt)
+      #image(
+        "figures/controller-design.png",
+        width: 100%,
+        alt: "QPSController chooses among K=1, 2, and 3 based on traffic and measured throughput. It switches after enough drafts are verified, with sufficient predicted gain, three consecutive recommendations for the new K, and at least one second in the current state. The vLLM scheduler applies K and feeds GPU verification counts back into the next decision.",
+      )
     ])
   ],
   [
