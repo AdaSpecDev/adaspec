@@ -65,6 +65,7 @@ def make_engine():
         def forward(self, signals):
             t0 = time.perf_counter()
             mode = state["mode"]
+            policy = state["policy"]
             if mode == "dynamic":
                 if state["offered_history"] is not None:
                     signals = replace(
@@ -72,24 +73,28 @@ def make_engine():
                         qps=state["offered_history"].qps,
                         arrival_cv=state["offered_history"].cv,
                     )
-                k = state["policy"].forward(signals)
+                previous_k = policy.k
+                k = policy.forward(signals)
             elif mode == "cycle":
                 k = (0, 1, 3, 2, 0)[len(state["decisions"]) % 5]
             else:
                 k = mode
             state["decision_us"].append((time.perf_counter() - t0) * 1e6)
-            state["decisions"].append(
-                dict(
-                    **asdict(signals),
-                    k=k,
-                    traffic=state["policy"].traffic,
-                    acceptance=signals.acceptance,
-                    phase=state["phase"],
-                    **(state["policy"].last_selection
-                       if mode == "dynamic" else {}),
-                    scheduler_qps=asdict(signals)["qps"],
-                )
+            decision = dict(
+                **asdict(signals),
+                k=k,
+                traffic=policy.traffic,
+                acceptance=signals.acceptance,
+                phase=state["phase"],
+                scheduler_qps=signals.qps,
             )
+            if mode == "dynamic":
+                decision.update(
+                    changed=k != previous_k,
+                    previous_k=previous_k,
+                    cv=signals.arrival_cv,
+                )
+            state["decisions"].append(decision)
             return k
 
     class ValidationScheduler(Scheduler):

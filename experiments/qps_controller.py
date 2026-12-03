@@ -10,16 +10,24 @@ from qps_calibration import load_results
 
 
 class QPSController:
-    """Nearest measured QPS; hold on near ties and outside the measured range.
+    """Choose draft length from traffic and available verification evidence.
 
-    Burst classification uses interarrival CV with enter/exit hysteresis.
-    These detector and stability defaults are engineering choices, not fitted
-    thresholds. No extrapolation to K=0, K>3, or unseen QPS ranges is performed.
+    Request rate and interarrival CV select a measured throughput row.
+    Recent draft acceptance gates the decision, and persistence and dwell time
+    keep the draft length stable as traffic fluctuates.
     """
 
-    def __init__(self, *, gain_margin=0.005, min_drafts=32, consecutive=3,
-                 dwell_seconds=1.0, burst_enter=1.5, burst_exit=0.75,
-                 results_path=None):
+    def __init__(
+        self,
+        *,
+        gain_margin=0.005,  # Fractional throughput gain a switch must exceed.
+        min_drafts=32,      # Minimum number of recently verified draft tokens.
+        consecutive=3,      # Consecutive decisions that must recommend the same K.
+        dwell_seconds=1.0,  # Minimum seconds in the current state before switching.
+        burst_enter=1.5,    # Interarrival CV at or above which traffic becomes bursty.
+        burst_exit=0.75,    # Interarrival CV at or below which traffic becomes steady.
+        results_path=None,  # Optional path to a custom calibration table in Markdown.
+    ):
         if not math.isfinite(gain_margin) or gain_margin < 0:
             raise ValueError("gain_margin must be finite and nonnegative")
         if any(type(n) is not int or n < 1 for n in (min_drafts, consecutive)):
@@ -37,53 +45,59 @@ class QPSController:
         self.k = 1
         self.traffic = "steady"
         self.entered_at = None
-        self.pending = None
-        self.matches = 0
+        self.pending_switch: tuple[int, int] | None = None
 
     def forward(self, signals):
         if signals.max_k < 3:
             raise ValueError("The measured policy requires max_k >= 3")
         if self.entered_at is None:
             self.entered_at = signals.now
+
         cv = signals.arrival_cv
-        previous_traffic = self.traffic
+        traffic = self.traffic
         if cv is not None:
             if cv >= self.burst_enter:
-                self.traffic = "bursty"
+                traffic = "bursty"
             elif cv <= self.burst_exit:
-                self.traffic = "steady"
-        if previous_traffic != self.traffic:
-            self.pending, self.matches = None, 0
-        table = self.tables[self.traffic]
-        candidate = self.k
-        if (cv is not None and min(table) <= signals.qps <= max(table)
-                and sum(signals.drafted_by_position) >= self.min_drafts
-                and signals.acceptance is not None):
-            qps = min(table, key=lambda q: (abs(q - signals.qps), q))
-            rates = table[qps]
-            best = max(range(1, 4), key=lambda k: rates[k - 1])
-            if rates[best - 1] > rates[self.k - 1] * (1 + self.gain_margin):
-                candidate = best
-        changed, previous_k = False, self.k
-        if candidate == self.k:
-            self.pending, self.matches = None, 0
+                traffic = "steady"
+        if traffic != self.traffic:
+            self.traffic = traffic
+            self.pending_switch = None
+
+        candidate_k = self._candidate_k(signals)
+        if candidate_k == self.k:
+            self.pending_switch = None
+            return self.k
+
+        pending_k, votes = self.pending_switch or (self.k, 0)
+        votes = votes + 1 if pending_k == candidate_k else 1
+        if (
+            votes >= self.consecutive
+            and signals.now - self.entered_at >= self.dwell_seconds
+        ):
+            self.k = candidate_k
+            self.entered_at = signals.now
+            self.pending_switch = None
         else:
-            self.matches = self.matches + 1 if self.pending == candidate else 1
-            self.pending = candidate
-            if (self.matches >= self.consecutive
-                    and signals.now - self.entered_at >= self.dwell_seconds):
-                self.k = candidate
-                self.entered_at = signals.now
-                self.pending, self.matches = None, 0
-                changed = True
-        self.last_selection = dict(
-            changed=changed,
-            previous_k=previous_k,
-            k=self.k,
-            qps=signals.qps,
-            cv=cv,
-            traffic=self.traffic,
-        )
+            self.pending_switch = (candidate_k, votes)
+        return self.k
+
+    def _candidate_k(self, signals):
+        """Return the best measured K when traffic and evidence support a switch."""
+        table = self.tables[self.traffic]
+        if signals.arrival_cv is None or not min(table) <= signals.qps <= max(table):
+            return self.k
+        if (
+            sum(signals.drafted_by_position) < self.min_drafts
+            or signals.acceptance is None
+        ):
+            return self.k
+
+        nearest_qps = min(table, key=lambda qps: (abs(qps - signals.qps), qps))
+        rates = table[nearest_qps]
+        best_k = max(range(1, 4), key=lambda k: rates[k - 1])
+        if rates[best_k - 1] > rates[self.k - 1] * (1 + self.gain_margin):
+            return best_k
         return self.k
 
 
