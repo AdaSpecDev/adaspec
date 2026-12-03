@@ -36,6 +36,10 @@ provide statistical confidence for every table entry.
 
 ## Integration
 
+`qps_controller.py` contains the policy and scheduler entry point.
+`qps_calibration.py` reads the published throughput tables or a calibration
+table supplied to the controller.
+
 Requires the local sibling vLLM scheduler changes that provide `ControllerSignals`
 with `arrival_cv`. The repository's pinned older vLLM revision does not supply
 these signals. From an environment using that modified vLLM checkout, place

@@ -5,25 +5,8 @@ Acceptance is an evidence gate only: the sweep published no acceptance cutoffs.
 """
 
 import math
-from pathlib import Path
 
-
-def load_results(path=None):
-    path = path or Path(__file__).with_name("eagle3_qps_grid_results.md")
-    tables = {"steady": {}, "bursty": {}}
-    traffic = "steady"
-    for line in path.read_text().splitlines():
-        if line.startswith("## Bursts"):
-            traffic = "bursty"
-        if not line.startswith("|"):
-            continue
-        cells = [c.strip().replace("**", "").replace(",", "")
-                 for c in line.strip("|").split("|")]
-        if cells[0].isdigit():
-            tables[traffic][int(cells[0])] = tuple(map(float, cells[1:4]))
-    if any(not table for table in tables.values()):
-        raise ValueError("Missing steady or bursty measurements")
-    return tables
+from qps_calibration import load_results
 
 
 class QPSController:
@@ -45,7 +28,6 @@ class QPSController:
             raise ValueError("dwell_seconds must be finite and nonnegative")
         if not 0 <= burst_exit < burst_enter < math.inf:
             raise ValueError("Invalid burst hysteresis")
-        self.results_path = results_path
         self.tables = load_results(results_path)
         self.gain_margin = gain_margin
         self.min_drafts = min_drafts

@@ -23,7 +23,6 @@ from controller_pilot import (
     encode_cases,
 )
 from controller_serving import require_draft_headroom
-import qps_controller
 from qps_controller import QPSController
 
 
@@ -60,8 +59,6 @@ def make_engine():
         decision_us=[],
         phase=0,
         offered_history=None,
-        offered_qps=None,
-        offered_cv=None,
     )
 
     class Policy:
