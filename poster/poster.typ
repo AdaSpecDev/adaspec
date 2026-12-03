@@ -1,7 +1,7 @@
 #import "@preview/peace-of-posters:0.6.0": column-box, layout-a0, set-poster-layout, set-theme
 
 // Adjust this to fit revised content on the fixed 36 × 48 in page.
-#let layout-scale = 0.965
+#let layout-scale = 0.94
 #let scaled(length) = length * layout-scale
 
 #let page-size = (width: 36in, height: 48in)
@@ -23,7 +23,7 @@
   small: scaled(14pt),
   paragraph: scaled(23pt),
   group: scaled(43pt),
-  section: scaled(74pt),
+  section: scaled(25pt),
 )
 
 #let display = "STIX Two Text"
@@ -51,10 +51,13 @@
 
 #let section(title, body) = column-box(heading: title, body)
 #let subhead(body) = text(size: type-size.subhead, weight: "bold", body)
-#let detail(body) = text(size: type-size.detail, weight: "bold", body)
 #let caption(body) = text(size: type-size.detail, fill: muted, body)
 #let hairline = line(length: 100%, stroke: 1.2pt + rule)
-#let results-divider = [#v(gap.section)#hairline#v(gap.group)]
+#let results-divider = [#v(gap.small)#hairline#v(gap.small)]
+#let figure-slot(height) = block(
+  width: 100%, height: scaled(height), stroke: 1pt + rule,
+  align(center + horizon, caption[Insert figure here]),
+)
 #let poster-figure(name, alt, note: none) = [
   #image("figures/" + name + ".svg", width: 100%, alt: alt)
   #if note != none { [#v(gap.small)#caption(note)] }
@@ -100,27 +103,46 @@
     #v(gap.section)
 
     #section([Initial Approach and Ablations], [
-      *Does the mix of prompts in a batch affect which draft length works best?*
-      Would four 1k-token and four 7k-token contexts behave differently from
-      eight 4k-token contexts with the same total length? Would next tokens
-      be easier to predict for bug fixes than for feature requests? We used
-      *coding tasks only*, with SWE-bench issue descriptions as prompts.
+      Initially, we were actually interested in a different idea, namely,
+      *does the mix of prompts in a batch affect which draft length works best?*
+      For example, would a batch composed of four 1k-token and four 7k-token
+      contexts behave differently from eight 4k-token contexts with the same
+      total length? To test this, we trained a decision tree on hand-crafted
+      batch features to see which properties influenced *$K$*.
+
+      We used *coding tasks only*, with SWE-bench issue descriptions as prompts,
+      Qwen3-8B as the target, and the RedHatAI Qwen3-8B EAGLE-3 speculator as the drafter.
       #v(gap.paragraph)
-      #hairline
-      #v(gap.small)
-      #detail[
-        Batch of prompts #h(gap.tight) → #h(gap.tight) Hand-built features #h(gap.tight) →
-        #h(gap.tight) Decision tree #h(gap.tight) → #h(gap.tight) Draft length
-      ]
-      #v(gap.small)
-      #hairline
+      #figure-slot(150pt)
       #v(gap.paragraph)
       Inputs included batch size, context-length statistics, prefill, recent
-      acceptance, and estimated verification cost. The six-batch pilot
-      learned a single $K=2$ leaf. After the pilot and fixed-$K$ sweeps, we tested
-      a QPS-aware controller restricted to $K=1$–$3$ for this model pair.
+      acceptance, and estimated verification cost. Unfortunately, the tree
+      learned a single $K=2$ leaf, giving us the same draft length for every batch.
+      We treated the initial approach as infeasible for this workload and pivoted
+      to see whether higher-level properties of the inference system, such as QPS,
+      could influence draft length.
+    ])
+    #v(gap.section)
+
+    #section([Controller Design and Implementation], [
+      The vLLM fork passes `ControllerSignals` to the draft-length controller.
+      The sweep-based `QPSController` uses interarrival variability to select the
+      steady or bursty table, then proposes the $K$ with the highest median
+      throughput at the nearest measured QPS.
+      #v(gap.small)
+      #caption[Pass `scheduler_cls=qps_controller.make_scheduler()` to `vllm.LLM`.]
       #v(gap.paragraph)
-      #detail[H100, 192 steady QPS, decode batches of 100]
+      #figure-slot(855pt)
+    ])
+  ],
+  [
+    #block[
+      #subhead[Why cap $K$ at 3?]
+      #v(gap.small)
+      #caption[
+        Qwen3-8B + RedHatAI EAGLE-3 Speculator on H100 SXM 80GB #linebreak()
+        192 steady QPS, decode batches of 100
+      ]
       #v(gap.tight)
       #block[
         #set text(size: type-size.detail)
@@ -138,36 +160,22 @@
         )
       ]
       #v(gap.small)
-      #caption[The fourth token gave *4.4% more output per step* at a *14.0% increase in step time*.]
-    ])
-    #v(gap.section)
+      #caption[
+        The fourth token was accepted *7.3% of the time*. It gave *4.4% more
+        output per step* while total step time increased *14.0%*.
+      ]
+    ]
+    #v(gap.paragraph)
+    #poster-figure(
+      "arrivals",
+      "Schematic of equal request rates with steady arrivals and three groups of 16",
+      note: [Schematic. Steady arrivals and bursts of 16 at the same offered QPS.],
+    )
+    #v(gap.small)
 
-    #section([Controller Design and Implementation], [
-      AdaSpec uses request rate and the variability of interarrival times
-      to look up the best draft length for the closest measured traffic setting.
-      #v(gap.paragraph)
-      #poster-figure(
-        "controller",
-        "Request rate and burstiness feed the AdaSpec state machine. The vLLM CPU scheduler uses its chosen K to control drafting. Recent verification results feed the evidence check.",
-        note: [
-          *Transition checks.* Switch when predicted gain exceeds 0.5%, recent
-          acceptance is available for at least 32 verified draft tokens, the same
-          candidate wins three consecutive decisions, and the current state has
-          lasted at least 1 s. Otherwise, hold the current $K$.
-        ],
-      )
-    ])
-  ],
-  [
     #section([Results], [
       #subhead[How the controller responds to traffic]
       #v(gap.small)
-      #poster-figure(
-        "arrivals",
-        "Schematic of equal request rates with steady arrivals and three groups of 16",
-        note: [Schematic. Steady arrivals and bursts of 16 at the same offered QPS.],
-      )
-      #v(gap.group)
       #poster-figure(
         "state-example",
         "Report example of K moving from 1 to 3 to 2 to 1 against fixed baselines",
@@ -205,7 +213,7 @@
     ])
   ],
 )
-#v(gap.group)
+#v(gap.paragraph)
 
 #hairline
 #v(gap.tight)
@@ -216,7 +224,9 @@
   #source-link("https://docs.vllm.ai/en/latest/api/vllm/v1/spec_decode/dynamic/utils/", [vLLM policy]) ·
   #source-link("https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/adaptive_speculative_decoding.mdx", [SGLang policy]) ·
   #source-link("https://github.com/AdaSpecDev/adaspec/blob/cd44c8b/experiments/decision_tree_controller.py", [Tree pilot]) ·
+  #source-link("https://github.com/AdaSpecDev/vllm/blob/88b004b795/vllm/v1/spec_decode/dynamic/state_machine.py", [State machine]) ·
   #source-link("https://github.com/AdaSpecDev/adaspec/blob/d060770/experiments/qps_controller.py", [AdaSpec controller]) ·
-  #source-link("https://github.com/AdaSpecDev/adaspec/blob/d060770/experiments/eagle3_qps_grid_results.md", [H100 sweep]) ·
+  #source-link("https://github.com/AdaSpecDev/adaspec/blob/d060770/experiments/eagle3_qps_grid.md", [Sweep setup]) ·
+  #source-link("https://github.com/AdaSpecDev/adaspec/blob/d060770/experiments/eagle3_qps_grid_results.md", [Sweep results]) ·
   #source-link("https://github.com/AdaSpecDev/vllm/blob/faca095dad/experimental_results.md", [Mixed-traffic report])
 ]

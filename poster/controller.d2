@@ -19,14 +19,14 @@ classes: {
   }
   state: {
     shape: circle
-    width: 114
-    height: 114
+    width: 78
+    height: 78
     style: {
       fill: "#f4ebe9"
       stroke: "#932839"
-      stroke-width: 3
+      stroke-width: 2
       font-color: "#272624"
-      font-size: 31
+      font-size: 28
       bold: true
     }
   }
@@ -41,54 +41,55 @@ classes: {
   }
 }
 
-arrivals: "Request arrivals" {class: node}
-signals: "QPS + burstiness\nInterarrival CV" {class: node}
+arrivals: "Request arrivals\n1 s arrival history" {class: node}
+signals: "ControllerSignals\nQPS and interarrival CV\nDrafted and accepted by position\nClock time and maximum K" {class: node}
 arrivals -> signals
 
-controller: "AdaSpec state machine" {
-  direction: down
+controller: "StateMachineController" {
   style: {
     fill: "#faf8f7"
-    stroke: "#932839"
+    stroke: "#55514d"
     stroke-width: 2
-    font-size: 31
+    font-size: 28
     bold: true
   }
 
   one: "K=1" {class: state}
   two: "K=2" {class: state}
   three: "K=3" {class: state}
-  start: "Start" {shape: text}
 
+  start: "Start" {shape: text}
   start -> one
   one <-> two
   two <-> three
   one <-> three
+
+  checks: "Switch if the same candidate wins 3 decisions, with ≥32 verified drafts and ≥1 s in state.\nSweep policy also requires >0.5% predicted gain." {shape: text}
 }
-signals -> controller
+signals -> controller: "QPS + recent draft acceptance" {class: feedback}
 
 serving: "" {
-  direction: down
+  direction: right
   style.fill: transparent
   style.stroke: transparent
 
-  scheduler: "vLLM CPU scheduler\nApplies K to the batch" {class: node}
+  scheduler: "vLLM CPU scheduler\nApplies returned K" {class: node}
   drafter: "Qwen EAGLE-3 drafter\nProposes tokens" {class: node}
   verifier: "Qwen3-8B verifier\nChecks the draft" {class: node}
 
   scheduler -> drafter
   drafter -> verifier
 }
-controller -> serving.scheduler: "forward(signals) → K" {
+controller -> serving.scheduler: "smc.forward(ControllerSignals)" {
   style.font-size: 24
-  style.font-color: "#932839"
+  style.font-color: "#272624"
 }
 
-evidence: "Evidence check" {
+evidence: "Evidence check\nAcceptance as a confidence proxy" {
   class: node
   style.fill: "#f4ebe9"
   style.stroke: "#932839"
 }
 
-serving.verifier -> evidence: "Recent verification results" {class: feedback}
-evidence -> controller {class: feedback}
+serving.verifier -> evidence {class: feedback}
+evidence -> signals {class: feedback}
