@@ -9,17 +9,17 @@ base_commit=$(git -C "$checkout" rev-parse "$controller_commit^")
 resume_dir=${1:-}
 action=${2:-}
 fresh_training=false
-fresh_qps=false
+fresh_qps=
 if [[ $# -eq 1 && "$resume_dir" == --training-data ]]; then
     fresh_training=true
     resume_dir=
-elif [[ $# -eq 1 && "$resume_dir" == --serving-qps-grid ]]; then
-    fresh_qps=true
+elif [[ $# -eq 1 && "$resume_dir" =~ ^--serving-qps-(grid|diagnose)$ ]]; then
+    fresh_qps=$resume_dir
     resume_dir=
 fi
 if [[ $# -gt 2 ]] || [[ -n "$resume_dir" && ! "$resume_dir" =~ ^/workspace/adaspec-controller\.[A-Za-z0-9]+$ ]] ||
-   [[ -n "$action" && ( -z "$resume_dir" || ! "$action" =~ ^--(check|sweep|sweep-eagle3|training-data|serving-sweep|serving-high-concurrency|serving-qps-grid)$ ) ]]; then
-    printf 'Usage: bash %s [--training-data | --serving-qps-grid | remote pilot directory [--check|--sweep|--sweep-eagle3|--training-data|--serving-sweep|--serving-high-concurrency|--serving-qps-grid]]\n' "$0" >&2
+   [[ -n "$action" && ( -z "$resume_dir" || ! "$action" =~ ^--(check|sweep|sweep-eagle3|training-data|serving-sweep|serving-high-concurrency|serving-qps-grid|serving-qps-diagnose)$ ) ]]; then
+    printf 'Usage: bash %s [--training-data | --serving-qps-grid | --serving-qps-diagnose | remote pilot directory [action]]\n' "$0" >&2
     exit 2
 fi
 
@@ -80,6 +80,9 @@ if [[ -n "$action" ]]; then
         --serving-qps-grid)
             printf '%s\n' 'results=results/eagle3-qps-grid'
             ;;
+        --serving-qps-diagnose)
+            printf '%s\n' 'results=results/eagle3-qps-diagnose'
+            ;;
     esac
     cat <<'CHECK_START'
 test -x .venv/bin/python
@@ -127,10 +130,17 @@ TRAINING
         printf '%s\n' 'cat > "$results/controller_serving.py" <<'"'"'ADASPEC_SERVING_PYTHON'"'"''
         cat "$here/controller_serving.py"
         printf '%s\n' ADASPEC_SERVING_PYTHON
-        if [[ "$action" == --serving-qps-grid ]]; then
+        if [[ "$action" == --serving-qps-* ]]; then
             printf '%s\n' 'cat > "$results/controller_qps_sweep.py" <<'"'"'ADASPEC_QPS_PYTHON'"'"''
             cat "$here/controller_qps_sweep.py"
-            printf '%s\n' ADASPEC_QPS_PYTHON 'serving=(.venv/bin/python "$results/controller_qps_sweep.py")'
+            printf '%s\n' ADASPEC_QPS_PYTHON
+            if [[ "$action" == --serving-qps-diagnose ]]; then
+                printf '%s\n' 'cat > "$results/controller_qps_diagnose.py" <<'"'"'ADASPEC_QPS_DIAG_PYTHON'"'"''
+                cat "$here/controller_qps_diagnose.py"
+                printf '%s\n' ADASPEC_QPS_DIAG_PYTHON 'serving=(.venv/bin/python "$results/controller_qps_diagnose.py")'
+            else
+                printf '%s\n' 'serving=(.venv/bin/python "$results/controller_qps_sweep.py")'
+            fi
         else
             printf '%s\n' 'serving=(.venv/bin/python "$results/controller_serving.py")'
             if [[ "$action" == --serving-high-concurrency ]]; then
@@ -158,10 +168,14 @@ if "$fresh_training"; then
     patch_revisions=("$base_commit")
     cp -- "$here/decision_tree_controller.py" "$bundle/"
     bundle_files+=(decision_tree_controller.py)
-elif "$fresh_qps"; then
+elif [[ -n "$fresh_qps" ]]; then
     patch_revisions=("$base_commit")
     cp -- "$here/controller_serving.py" "$here/controller_qps_sweep.py" "$bundle/"
     bundle_files+=(controller_serving.py controller_qps_sweep.py)
+    if [[ "$fresh_qps" == --serving-qps-diagnose ]]; then
+        cp -- "$here/controller_qps_diagnose.py" "$bundle/"
+        bundle_files+=(controller_qps_diagnose.py)
+    fi
 fi
 git -C "$checkout" diff --binary "${patch_revisions[@]}" -- \
     vllm/v1/core/sched/scheduler.py \
@@ -211,14 +225,19 @@ if ! git -C "$packages" apply --reverse --check "$PWD/controller.patch" 2>/dev/n
 fi
 RUNPOD
 
-if "$fresh_qps"; then
+if [[ -n "$fresh_qps" ]]; then
+    if [[ "$fresh_qps" == --serving-qps-diagnose ]]; then
+        printf '%s\n' 'results=results/eagle3-qps-diagnose' \
+            'serving=("$python" controller_qps_diagnose.py)' >> "$bundle/bootstrap.sh"
+    else
+        printf '%s\n' 'results=results/eagle3-qps-grid' \
+            'serving=("$python" controller_qps_sweep.py)' >> "$bundle/bootstrap.sh"
+    fi
     cat >> "$bundle/bootstrap.sh" <<'RUNPOD_QPS'
-results=results/eagle3-qps-grid
 mkdir -p "$results"
 if [[ ! -r results/eagle3-serving/cases.json && ! -r "$results/cases.json" ]]; then
     uv pip install --python "$python" pyarrow
 fi
-serving=("$python" controller_qps_sweep.py)
 RUNPOD_QPS
     emit_serving_sweep >> "$bundle/bootstrap.sh"
 elif "$fresh_training"; then

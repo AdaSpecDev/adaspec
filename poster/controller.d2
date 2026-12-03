@@ -1,0 +1,94 @@
+vars: {
+  d2-config: {
+    sketch: true
+    pad: 18
+  }
+}
+
+direction: down
+
+classes: {
+  node: {
+    style: {
+      fill: "#ffffff"
+      stroke: "#55514d"
+      stroke-width: 2
+      font-color: "#272624"
+      font-size: 25
+    }
+  }
+  state: {
+    shape: circle
+    width: 114
+    height: 114
+    style: {
+      fill: "#f4ebe9"
+      stroke: "#932839"
+      stroke-width: 3
+      font-color: "#272624"
+      font-size: 31
+      bold: true
+    }
+  }
+  feedback: {
+    style: {
+      stroke: "#932839"
+      stroke-width: 3
+      stroke-dash: 4
+      font-color: "#932839"
+      font-size: 23
+    }
+  }
+}
+
+arrivals: "Request arrivals" {class: node}
+signals: "QPS + burstiness\nInterarrival CV" {class: node}
+arrivals -> signals
+
+controller: "AdaSpec state machine" {
+  direction: down
+  style: {
+    fill: "#faf8f7"
+    stroke: "#932839"
+    stroke-width: 2
+    font-size: 31
+    bold: true
+  }
+
+  one: "K=1" {class: state}
+  two: "K=2" {class: state}
+  three: "K=3" {class: state}
+  start: "Start" {shape: text}
+
+  start -> one
+  one <-> two
+  two <-> three
+  one <-> three
+}
+signals -> controller
+
+serving: "" {
+  direction: down
+  style.fill: transparent
+  style.stroke: transparent
+
+  scheduler: "vLLM CPU scheduler\nApplies K to the batch" {class: node}
+  drafter: "Qwen EAGLE-3 drafter\nProposes tokens" {class: node}
+  verifier: "Qwen3-8B verifier\nChecks the draft" {class: node}
+
+  scheduler -> drafter
+  drafter -> verifier
+}
+controller -> serving.scheduler: "forward(signals) → K" {
+  style.font-size: 24
+  style.font-color: "#932839"
+}
+
+evidence: "Evidence check" {
+  class: node
+  style.fill: "#f4ebe9"
+  style.stroke: "#932839"
+}
+
+serving.verifier -> evidence: "Recent verification results" {class: feedback}
+evidence -> controller {class: feedback}
