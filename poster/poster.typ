@@ -64,13 +64,17 @@
 }
 
 #grid(
-  columns: (1fr, logo-width), gutter: logo-gap, align: top + left,
+  columns: (1fr, logo-width),
+  gutter: logo-gap,
+  align: top + left,
   [
     #text(font: display, size: type-size.title, weight: "semibold", tracking: scaled(-0.7pt), title)
     #v(gap.paragraph)
     #subhead(authors.join("   ·   "))
     #v(gap.tight)
     #caption[Carnegie Mellon University]
+    #v(gap.small)
+    #caption[*Experimental setup* · GPUs: NVIDIA A100 & H100 · Target: Qwen3-8B · Drafter: RedHatAI EAGLE-3]
   ],
   image("figures/cmu-logo.svg", width: logo-width, alt: "Carnegie Mellon University logo"),
 )
@@ -79,7 +83,8 @@
 #v(gap.group)
 
 #grid(
-  columns: (1fr, 1fr), gutter: columns-gap,
+  columns: (1fr, 1fr),
+  gutter: columns-gap,
   [
     #section([Abstract], [
       Speculative decoding is an inference technique in which a drafter proposes
@@ -106,8 +111,7 @@
       total length? To test this, we trained a decision tree on hand-crafted
       batch features to see which properties influenced *$K$*.
 
-      We used *coding tasks only*, with SWE-bench issue descriptions as prompts,
-      Qwen3-8B as the target, and the RedHatAI Qwen3-8B EAGLE-3 speculator as the drafter.
+      We used *coding tasks only*, with SWE-bench issue descriptions as prompts.
       #v(gap.paragraph)
       #image(
         "figures/initial-controller.png",
@@ -144,20 +148,22 @@
       #subhead[Why cap $K$ at 3?]
       #v(gap.small)
       #caption[
-        Qwen3-8B + RedHatAI EAGLE-3 Speculator on H100 SXM 80GB #linebreak()
-        192 steady QPS, decode batches of 100
+        H100 · 192 steady QPS · decode batch size 100
       ]
       #v(gap.tight)
       #block[
         #set text(size: type-size.detail)
         #table(
-          columns: (1.65fr, 0.6fr, 1fr), align: (left, right, right),
+          columns: (1.65fr, 0.6fr, 1fr),
+          align: (left, right, right),
           inset: (x: gap.tight, y: gap.tight),
           stroke: (x: none, y: 0.8pt + rule),
           table.header([*Metric*], [*$K=3$*], [*$K=4$*]),
-          [Fourth-position acceptance], [—],
-          [#ablation.fourth_position_accepted / 2,300 (7.3%)],
-          [Output tokens per step], format2(ablation.k3.output_tokens_per_step), format2(ablation.k4.output_tokens_per_step),
+          [Fourth-position acceptance], [—], [#ablation.fourth_position_accepted / 2,300 (7.3%)],
+          [Output tokens per step],
+          format2(ablation.k3.output_tokens_per_step),
+          format2(ablation.k4.output_tokens_per_step),
+
           [Draft proposal time], [#format2(ablation.k3.draft_ms) ms], [#format2(ablation.k4.draft_ms) ms],
           [Target forward time], [#format2(ablation.k3.target_ms) ms], [#format2(ablation.k4.target_ms) ms],
           [Total step time], [#format2(ablation.k3.step_ms) ms], [#format2(ablation.k4.step_ms) ms],
@@ -170,43 +176,75 @@
       ]
     ]
     #v(gap.paragraph)
-    #poster-figure(
-      "arrivals",
-      "Schematic of equal request rates with steady arrivals and three groups of 16",
-      note: [Schematic. Steady arrivals and bursts of 16 at the same offered QPS.],
-    )
-    #v(gap.small)
 
     #section([Results], [
-      #subhead[How the controller responds to traffic]
+      #let results-divider = [#v(scaled(30pt))#hairline#v(scaled(30pt))]
+      #subhead[Draft length changes with traffic]
       #v(gap.small)
       #poster-figure(
         "state-example",
-        "Report example of K moving from 1 to 3 to 2 to 1 against fixed baselines",
-        note: [Report example. The trace changes regime at 60 s and 120 s.],
+        "Request rates of 64, 128, and 192 per second with K=3, K=2, and K=1",
+        note: [Traffic changes at 60 s and 120 s; the controller waits for evidence before switching.],
       )
       #results-divider
 
-      #subhead[H100 80GB sweep]
+      #subhead[Same request rate, different best draft length]
       #v(gap.small)
-      #poster-figure("h100-sweep", "Median H100 output tokens per second for fixed draft lengths from 64 to 192 offered QPS")
-      #v(gap.small)
-      At *192 QPS*, median throughput was highest at *$K=3$ for steady arrivals*
-      and *$K=2$ for bursts*.
-      #v(gap.small)
-      #caption[
-        RunPod H100 80GB · Qwen3-8B target · RedHatAI Qwen3-8B EAGLE-3 drafter ·
-        patched vLLM 0.32.0 · batch cap of 100 · 256 paired SWE-bench prompts
+      #caption[H100 · Median output tokens/sec · Red cells mark the best $K$]
+      #v(gap.tight)
+      #block[
+        #set text(size: scaled(38pt))
+        #let cells = ()
+        #for (group, qps) in (64, 128, 192).enumerate() {
+          let background = if calc.rem(group, 2) == 0 { rgb("#f5f2ef") } else { white }
+          for (key, label) in (("steady", "Evenly spaced"), ("bursts", "Bursts of 16")) {
+            let rates = data.h100.at(key).find(row => row.at(0) == qps).slice(1)
+            cells.push(table.cell(fill: background, text(weight: "bold", str(qps))))
+            cells.push(table.cell(fill: background, label))
+            for rate in rates {
+              let winner = rate == calc.max(..rates)
+              let digits = str(int(calc.round(rate)))
+              let formatted = digits.slice(0, -3) + "," + digits.slice(-3)
+              cells.push(table.cell(
+                fill: if winner { rgb("#f1dfe3") } else { background },
+                text(fill: if winner { red } else { ink }, weight: if winner { "bold" } else { "regular" }, formatted),
+              ))
+            }
+          }
+        }
+        #table(
+          columns: (0.95fr, 1.5fr, 0.85fr, 0.85fr, 0.85fr),
+          align: (left, left, right, right, right),
+          inset: (x: scaled(14pt), y: scaled(34pt)),
+          stroke: (x: none, y: 0.8pt + rule),
+          table.hline(y: 0, stroke: none),
+          table.header(
+            text(size: scaled(32pt), weight: "bold", "Requests/sec"),
+            [*Arrival pattern*],
+            [*$K=1$*],
+            [*$K=2$*],
+            [*$K=3$*],
+          ),
+          ..cells,
+        )
       ]
+      #v(gap.paragraph)
+      Arrival pattern changes the best $K$ at 64 and 192 QPS;
+      at 128 QPS, both patterns favor $K=3$.
       #results-divider
 
-      #subhead[Mixed-traffic evaluation]
+      #subhead[Mixed-traffic evaluation (A100)]
       #v(gap.small)
-      #poster-figure("mixed-traffic-throughput", "Median throughput is 1030.00, 1076.67, and 1063.33 for fixed K=1, 2, and 3, and 1117.20 for adaptive K")
+      #poster-figure(
+        "mixed-traffic-throughput",
+        "Median throughput is 1030.00, 1076.67, and 1063.33 for fixed K=1, 2, and 3, and 1117.20 for adaptive K",
+      )
       #v(gap.small)
-      Adaptive $K$ gave a reported *#data.mixed_traffic.reported_gain_percent% throughput
-      gain* over fixed $K=2$ (*1,117.20 vs. 1,076.67 output tok/s*) across three
-      replays of one 180-second mixed-traffic workload.
+      #caption[Three replays of one 180-second mixed-traffic workload;
+        bars show median output throughput.]
+      #v(gap.paragraph)
+      Adaptive $K$ improves throughput by *#data.mixed_traffic.reported_gain_percent%*
+      over the best fixed draft length ($K=2$).
     ])
     #v(gap.section)
 
@@ -218,19 +256,3 @@
   ],
 )
 #v(gap.paragraph)
-
-#hairline
-#v(gap.tight)
-#let source-link(url, label) = link(url, text(fill: red, label))
-#text(size: type-size.source, fill: muted)[
-  #strong[Sources] #h(gap.tight)
-  #source-link("https://arxiv.org/abs/2503.01840", [EAGLE-3]) ·
-  #source-link("https://docs.vllm.ai/en/latest/api/vllm/v1/spec_decode/dynamic/utils/", [vLLM policy]) ·
-  #source-link("https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/adaptive_speculative_decoding.mdx", [SGLang policy]) ·
-  #source-link("https://github.com/AdaSpecDev/adaspec/blob/cd44c8b/experiments/decision_tree_controller.py", [Tree pilot]) ·
-  #source-link("https://github.com/AdaSpecDev/vllm/blob/88b004b795/vllm/v1/spec_decode/dynamic/state_machine.py", [State machine]) ·
-  #source-link("https://github.com/AdaSpecDev/adaspec/blob/d060770/experiments/qps_controller.py", [AdaSpec controller]) ·
-  #source-link("https://github.com/AdaSpecDev/adaspec/blob/d060770/experiments/eagle3_qps_grid.md", [Sweep setup]) ·
-  #source-link("https://github.com/AdaSpecDev/adaspec/blob/d060770/experiments/eagle3_qps_grid_results.md", [Sweep results]) ·
-  #source-link("https://github.com/AdaSpecDev/vllm/blob/faca095dad/experimental_results.md", [Mixed-traffic report])
-]

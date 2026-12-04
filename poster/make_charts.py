@@ -67,43 +67,37 @@ class Svg:
 
 
 def h100_sweep(values):
-    svg = Svg(940, 440, "H100 median throughput at fixed draft lengths for steady arrivals and bursts")
-    left, right, top, bottom = 86, 910, 89, 364
-    dash = ("2 9", "13 8", "none")
-
-    def x(qps):
-        return left + (right - left) * (qps - 64) / 128
-
-    def y(rate):
-        return bottom - (bottom - top) * (rate - 2980) / 160
-
-    svg.text(0, 29, "Median output tok/s", bold=True)
-    for i, (color, line_dash) in enumerate(zip(COLORS, dash), start=1):
-        start = 325 + 113 * (i - 1)
-        svg.line(start, 22, start + 36, 22, stroke=color, width=4, dash=line_dash)
-        svg.text(start + 44, 29, f"K={i}", size=21, bold=True)
-    svg.diamond(718, 22, MUTED)
-    svg.text(733, 29, "Bursts of 16", size=21)
-    svg.text(324, 59, "Lines show steady arrivals", size=20, fill=MUTED)
-    svg.text(733, 59, "Diamonds offset slightly", size=17, fill=MUTED)
-
-    for rate in (3000, 3040, 3080, 3120):
-        svg.line(left, y(rate), right, y(rate))
-        svg.text(left - 14, y(rate) + 7, f"{rate:,}", size=21, anchor="end", fill=MUTED)
-    svg.line(left, bottom, right, bottom, stroke=MUTED)
-    for qps in (64, 96, 128, 160, 192):
-        svg.line(x(qps), bottom, x(qps), bottom + 7, stroke=MUTED)
-        svg.text(x(qps), bottom + 29, str(qps), size=21, anchor="middle", fill=MUTED)
-    svg.text((left + right) / 2, 431, "Offered requests per second", anchor="middle")
-
-    for index, (color, line_dash) in enumerate(zip(COLORS, dash), start=1):
-        svg.path(
-            [(x(row[0]), y(row[index])) for row in values["steady"]],
-            stroke=color, width=4, dash=line_dash,
-        )
-    for qps, *rates in values["bursts"]:
-        for offset, color, rate in zip((-10, 0, 10), COLORS, rates):
-            svg.diamond(x(qps) + offset, y(rate), color)
+    svg = Svg(940, 680, "H100 throughput at 64, 128, and 192 requests per second for steady and bursty arrivals")
+    svg.text(0, 25, "Median output tok/s · red marks the best K", size=24, bold=True)
+    groups = (("Evenly spaced arrivals", "steady", (290, 405, 520)),
+              ("Arrivals in bursts of 16", "bursts", (650, 765, 880)))
+    for name, _, centers in groups:
+        svg.text(centers[1], 65, name, size=25, bold=True, anchor="middle")
+    for row_index, qps in enumerate((64, 128, 192)):
+        top = 90 + row_index * 195
+        bottom = top + 130
+        def y(rate):
+            return bottom - 112 * rate / 3400
+        svg.text(0, top+63, str(qps), size=32, bold=True)
+        svg.text(0, top+91, "requests/sec", size=21, fill=MUTED)
+        for rate in (0, 3000):
+            svg.line(220, y(rate), 928, y(rate))
+            svg.text(207, y(rate)+7, f"{rate:,}", size=20, anchor="end", fill=MUTED)
+        for _, key, centers in groups:
+            rates = next(row[1:] for row in values[key] if row[0] == qps)
+            best = rates.index(max(rates))
+            for i, (center, rate) in enumerate(zip(centers, rates)):
+                color = ADAPTIVE if i == best else "#bcb8b3"
+                svg.add("rect", x=center-36, y=y(rate), width=72,
+                        height=bottom-y(rate), fill=color)
+                svg.text(center, y(rate)-10, f"{rate:,.0f}", size=24,
+                         anchor="middle", bold=True,
+                         fill=ADAPTIVE if i == best else INK)
+                svg.text(center, bottom+28, f"K={i+1}", size=24,
+                         anchor="middle", bold=i == best,
+                         fill=ADAPTIVE if i == best else INK)
+            svg.text(centers[1], bottom+59, f"Best: K={best+1}", size=24,
+                     anchor="middle", bold=True, fill=ADAPTIVE)
     svg.save("h100-sweep")
 
 
@@ -164,42 +158,38 @@ def arrival_schematic():
 
 
 def state_example(values):
-    svg = Svg(950, 231, "Report example with three draft-length transitions over 180 seconds")
-    left, right, bottom = 104, 829, 168
+    svg = Svg(950, 231, "Request rates of 64, 128, and 192 per second with K=3, K=2, and K=1")
+    left, right, bottom = 180, 925, 176
     duration = values["measurement_seconds"]
-
     def x(seconds):
-        return left + (right - left) * seconds / duration
-
+        return left + (right-left) * seconds / duration
     def y(k):
-        return 180 - 47 * k
-
-    for k in (1, 2, 3):
-        svg.line(left, y(k), right, y(k), stroke=MUTED, dash="5 6")
-        svg.text(right + 12, y(k) + 7, f"Fixed K={k}", size=21, fill=MUTED)
-
-    svg.text(11, 30, "Draft", bold=True)
-    svg.text(11, 55, "length", bold=True)
+        return 189 - 36*k
+    boundaries = (0, *values["phase_boundaries_seconds"], duration)
+    # Draft scenario rates; not a measured mapping from experimental_results.md.
+    for i, (label, k) in enumerate((("64 requests/sec", 3), ("128 requests/sec", 2), ("192 requests/sec", 1))):
+        start, end = x(boundaries[i]), x(boundaries[i+1])
+        svg.add("rect", x=start, y=3, width=end-start, height=bottom-3,
+                fill=("#f5efec", "#eee8e3", "#e5ddd7")[i])
+        svg.text((start+end)/2, 30, label, size=27, anchor="middle", bold=True)
+        svg.text((start+end)/2, y(k)-12, f"K={k}", size=28,
+                 anchor="middle", bold=True, fill=ADAPTIVE)
+    svg.text(4, 91, "Draft length", size=23, bold=True)
+    svg.text(4, 119, "K (tokens)", size=23, bold=True)
+    svg.line(left, 49, left, bottom, stroke=MUTED)
     svg.line(left, bottom, right, bottom, stroke=MUTED)
-    for seconds in (0, *values["phase_boundaries_seconds"], duration):
-        if 0 < seconds < duration:
-            svg.line(x(seconds), 22, x(seconds), bottom)
-        svg.line(x(seconds), bottom, x(seconds), bottom + 6, stroke=MUTED)
-        svg.text(x(seconds), 194, str(seconds), size=21, anchor="middle", fill=MUTED)
-
+    for k in (1, 2, 3):
+        svg.line(left-6, y(k), left, y(k), stroke=MUTED)
+        svg.text(left-14, y(k)+7, str(k), size=23, anchor="end", fill=MUTED)
     events = values["report_example_seconds_and_k"]
     points = [(x(events[0][0]), y(events[0][1]))]
     for seconds, k in events[1:]:
         points.extend([(x(seconds), points[-1][1]), (x(seconds), y(k))])
     points.append((right, points[-1][1]))
-    svg.path(points, stroke=ADAPTIVE, width=5)
-    for seconds, k in events[1:]:
-        svg.circle(x(seconds), y(k), 5, ADAPTIVE, stroke=WHITE, width=1.5)
-        svg.text(x(seconds) + 12, y(k) - 9, f"{seconds:.2f} s", size=21, fill=ADAPTIVE, bold=True)
-
-    svg.line(632, 17, 664, 17, stroke=ADAPTIVE, width=5)
-    svg.text(674, 24, "Adaptive K", size=21, fill=ADAPTIVE)
-    svg.text((left + right) / 2, 221, "Elapsed seconds", anchor="middle", fill=MUTED)
+    svg.path(points, stroke=ADAPTIVE, width=6)
+    for seconds in boundaries:
+        svg.text(x(seconds), 201, str(seconds), size=21, anchor="middle", fill=MUTED)
+    svg.text((left+right)/2, 228, "Time (seconds)", size=22, anchor="middle", fill=MUTED)
     svg.save("state-example")
 
 

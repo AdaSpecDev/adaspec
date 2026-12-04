@@ -1,46 +1,84 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="940" height="440" viewBox="0 0 940 440" role="img">
-<title>H100 median throughput at fixed draft lengths for steady arrivals and bursts</title>
-<text x="0" y="29" fill="#272624" text-anchor="start" font-family="PT Sans" font-size="23" font-weight="bold">Median output tok/s</text>
-<line x1="325" y1="22" x2="361" y2="22" stroke="#2d6692" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>
-<text x="369" y="29" fill="#272624" text-anchor="start" font-family="PT Sans" font-size="21" font-weight="bold">K=1</text>
-<line x1="438" y1="22" x2="474" y2="22" stroke="#376c60" stroke-width="4" stroke-dasharray="13 8" stroke-linecap="round"/>
-<text x="482" y="29" fill="#272624" text-anchor="start" font-family="PT Sans" font-size="21" font-weight="bold">K=2</text>
-<line x1="551" y1="22" x2="587" y2="22" stroke="#a64034" stroke-width="4" stroke-dasharray="none" stroke-linecap="round"/>
-<text x="595" y="29" fill="#272624" text-anchor="start" font-family="PT Sans" font-size="21" font-weight="bold">K=3</text>
-<polygon points="718.000,16.000 724.000,22.000 718.000,28.000 712.000,22.000" fill="#ffffff" stroke="#55514d" stroke-width="3"/>
-<text x="733" y="29" fill="#272624" text-anchor="start" font-family="PT Sans" font-size="21" font-weight="normal">Bursts of 16</text>
-<text x="324" y="59" fill="#55514d" text-anchor="start" font-family="PT Sans" font-size="20" font-weight="normal">Lines show steady arrivals</text>
-<text x="733" y="59" fill="#55514d" text-anchor="start" font-family="PT Sans" font-size="17" font-weight="normal">Diamonds offset slightly</text>
-<line x1="86" y1="329.625" x2="910" y2="329.625" stroke="#d9d5d0" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
-<text x="72" y="336.625" fill="#55514d" text-anchor="end" font-family="PT Sans" font-size="21" font-weight="normal">3,000</text>
-<line x1="86" y1="260.875" x2="910" y2="260.875" stroke="#d9d5d0" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
-<text x="72" y="267.875" fill="#55514d" text-anchor="end" font-family="PT Sans" font-size="21" font-weight="normal">3,040</text>
-<line x1="86" y1="192.125" x2="910" y2="192.125" stroke="#d9d5d0" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
-<text x="72" y="199.125" fill="#55514d" text-anchor="end" font-family="PT Sans" font-size="21" font-weight="normal">3,080</text>
-<line x1="86" y1="123.375" x2="910" y2="123.375" stroke="#d9d5d0" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
-<text x="72" y="130.375" fill="#55514d" text-anchor="end" font-family="PT Sans" font-size="21" font-weight="normal">3,120</text>
-<line x1="86" y1="364" x2="910" y2="364" stroke="#55514d" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
-<line x1="86.0" y1="364" x2="86.0" y2="371" stroke="#55514d" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
-<text x="86.0" y="393" fill="#55514d" text-anchor="middle" font-family="PT Sans" font-size="21" font-weight="normal">64</text>
-<line x1="292.0" y1="364" x2="292.0" y2="371" stroke="#55514d" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
-<text x="292.0" y="393" fill="#55514d" text-anchor="middle" font-family="PT Sans" font-size="21" font-weight="normal">96</text>
-<line x1="498.0" y1="364" x2="498.0" y2="371" stroke="#55514d" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
-<text x="498.0" y="393" fill="#55514d" text-anchor="middle" font-family="PT Sans" font-size="21" font-weight="normal">128</text>
-<line x1="704.0" y1="364" x2="704.0" y2="371" stroke="#55514d" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
-<text x="704.0" y="393" fill="#55514d" text-anchor="middle" font-family="PT Sans" font-size="21" font-weight="normal">160</text>
-<line x1="910.0" y1="364" x2="910.0" y2="371" stroke="#55514d" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
-<text x="910.0" y="393" fill="#55514d" text-anchor="middle" font-family="PT Sans" font-size="21" font-weight="normal">192</text>
-<text x="498.0" y="431" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="23" font-weight="normal">Offered requests per second</text>
-<polyline points="86.000,169.627 137.500,211.856 189.000,173.717 240.500,227.720 292.000,233.770 343.500,254.791 395.000,257.180 446.500,241.281 498.000,229.680 549.500,258.727 601.000,257.111 652.500,246.059 704.000,304.377 755.500,259.655 807.000,237.895 858.500,248.878 910.000,260.652" fill="none" stroke="#2d6692" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 9"/>
-<polyline points="86.000,184.528 137.500,302.452 189.000,238.755 240.500,255.719 292.000,217.631 343.500,205.634 395.000,213.592 446.500,223.045 498.000,239.648 549.500,203.245 601.000,153.556 652.500,216.102 704.000,205.445 755.500,182.741 807.000,245.853 858.500,221.120 910.000,195.064" fill="none" stroke="#376c60" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="13 8"/>
-<polyline points="86.000,333.973 137.500,299.770 189.000,244.238 240.500,253.416 292.000,162.683 343.500,220.450 395.000,182.844 446.500,165.364 498.000,158.231 549.500,156.753 601.000,155.206 652.500,163.319 704.000,188.344 755.500,215.208 807.000,106.291 858.500,128.669 910.000,136.713" fill="none" stroke="#a64034" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
-<polygon points="76.000,229.420 82.000,235.420 76.000,241.420 70.000,235.420" fill="#ffffff" stroke="#2d6692" stroke-width="3"/>
-<polygon points="86.000,162.716 92.000,168.716 86.000,174.716 80.000,168.716" fill="#ffffff" stroke="#376c60" stroke-width="3"/>
-<polygon points="96.000,250.183 102.000,256.183 96.000,262.183 90.000,256.183" fill="#ffffff" stroke="#a64034" stroke-width="3"/>
-<polygon points="488.000,197.383 494.000,203.383 488.000,209.383 482.000,203.383" fill="#ffffff" stroke="#2d6692" stroke-width="3"/>
-<polygon points="498.000,201.697 504.000,207.697 498.000,213.697 492.000,207.697" fill="#ffffff" stroke="#376c60" stroke-width="3"/>
-<polygon points="508.000,138.808 514.000,144.808 508.000,150.808 502.000,144.808" fill="#ffffff" stroke="#a64034" stroke-width="3"/>
-<polygon points="900.000,252.125 906.000,258.125 900.000,264.125 894.000,258.125" fill="#ffffff" stroke="#2d6692" stroke-width="3"/>
-<polygon points="910.000,100.978 916.000,106.978 910.000,112.978 904.000,106.978" fill="#ffffff" stroke="#376c60" stroke-width="3"/>
-<polygon points="920.000,245.955 926.000,251.955 920.000,257.955 914.000,251.955" fill="#ffffff" stroke="#a64034" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="680" viewBox="0 0 940 680" role="img">
+<title>H100 throughput at 64, 128, and 192 requests per second for steady and bursty arrivals</title>
+<text x="0" y="25" fill="#272624" text-anchor="start" font-family="PT Sans" font-size="24" font-weight="bold">Median output tok/s · red marks the best K</text>
+<text x="405" y="65" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="25" font-weight="bold">Evenly spaced arrivals</text>
+<text x="765" y="65" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="25" font-weight="bold">Arrivals in bursts of 16</text>
+<text x="0" y="153" fill="#272624" text-anchor="start" font-family="PT Sans" font-size="32" font-weight="bold">64</text>
+<text x="0" y="181" fill="#55514d" text-anchor="start" font-family="PT Sans" font-size="21" font-weight="normal">requests/sec</text>
+<line x1="220" y1="220.0" x2="928" y2="220.0" stroke="#d9d5d0" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<text x="207" y="227.0" fill="#55514d" text-anchor="end" font-family="PT Sans" font-size="20" font-weight="normal">0</text>
+<line x1="220" y1="121.17647058823529" x2="928" y2="121.17647058823529" stroke="#d9d5d0" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<text x="207" y="128.1764705882353" fill="#55514d" text-anchor="end" font-family="PT Sans" font-size="20" font-weight="normal">3,000</text>
+<rect x="254" y="118.10997647058824" width="72" height="101.89002352941176" fill="#932839"/>
+<text x="290" y="108.10997647058824" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,093</text>
+<text x="290" y="248" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">K=1</text>
+<rect x="369" y="118.39557647058822" width="72" height="101.60442352941178" fill="#bcb8b3"/>
+<text x="405" y="108.39557647058822" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,084</text>
+<text x="405" y="248" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=2</text>
+<rect x="484" y="121.2598117647059" width="72" height="98.7401882352941" fill="#bcb8b3"/>
+<text x="520" y="111.2598117647059" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">2,997</text>
+<text x="520" y="248" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=3</text>
+<text x="405" y="279" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">Best: K=1</text>
+<rect x="614" y="119.37096470588236" width="72" height="100.62903529411764" fill="#bcb8b3"/>
+<text x="650" y="109.37096470588236" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,055</text>
+<text x="650" y="248" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=1</text>
+<rect x="729" y="118.09251764705883" width="72" height="101.90748235294117" fill="#932839"/>
+<text x="765" y="108.09251764705883" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,094</text>
+<text x="765" y="248" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">K=2</text>
+<rect x="844" y="119.76889411764705" width="72" height="100.23110588235295" fill="#bcb8b3"/>
+<text x="880" y="109.76889411764705" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,043</text>
+<text x="880" y="248" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=3</text>
+<text x="765" y="279" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">Best: K=2</text>
+<text x="0" y="348" fill="#272624" text-anchor="start" font-family="PT Sans" font-size="32" font-weight="bold">128</text>
+<text x="0" y="376" fill="#55514d" text-anchor="start" font-family="PT Sans" font-size="21" font-weight="normal">requests/sec</text>
+<line x1="220" y1="415.0" x2="928" y2="415.0" stroke="#d9d5d0" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<text x="207" y="422.0" fill="#55514d" text-anchor="end" font-family="PT Sans" font-size="20" font-weight="normal">0</text>
+<line x1="220" y1="316.1764705882353" x2="928" y2="316.1764705882353" stroke="#d9d5d0" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<text x="207" y="323.1764705882353" fill="#55514d" text-anchor="end" font-family="PT Sans" font-size="20" font-weight="normal">3,000</text>
+<rect x="254" y="314.2609411764706" width="72" height="100.73905882352938" fill="#bcb8b3"/>
+<text x="290" y="304.2609411764706" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,058</text>
+<text x="290" y="443" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=1</text>
+<rect x="369" y="314.452" width="72" height="100.548" fill="#bcb8b3"/>
+<text x="405" y="304.452" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,052</text>
+<text x="405" y="443" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=2</text>
+<rect x="484" y="312.89157647058823" width="72" height="102.10842352941177" fill="#932839"/>
+<text x="520" y="302.89157647058823" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,100</text>
+<text x="520" y="443" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">K=3</text>
+<text x="405" y="474" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">Best: K=3</text>
+<rect x="614" y="313.7569411764706" width="72" height="101.2430588235294" fill="#bcb8b3"/>
+<text x="650" y="303.7569411764706" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,073</text>
+<text x="650" y="443" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=1</text>
+<rect x="729" y="313.83962352941177" width="72" height="101.16037647058823" fill="#bcb8b3"/>
+<text x="765" y="303.83962352941177" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,071</text>
+<text x="765" y="443" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=2</text>
+<rect x="844" y="312.6343058823529" width="72" height="102.36569411764708" fill="#932839"/>
+<text x="880" y="302.6343058823529" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,108</text>
+<text x="880" y="443" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">K=3</text>
+<text x="765" y="474" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">Best: K=3</text>
+<text x="0" y="543" fill="#272624" text-anchor="start" font-family="PT Sans" font-size="32" font-weight="bold">192</text>
+<text x="0" y="571" fill="#55514d" text-anchor="start" font-family="PT Sans" font-size="21" font-weight="normal">requests/sec</text>
+<line x1="220" y1="610.0" x2="928" y2="610.0" stroke="#d9d5d0" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<text x="207" y="617.0" fill="#55514d" text-anchor="end" font-family="PT Sans" font-size="20" font-weight="normal">0</text>
+<line x1="220" y1="511.1764705882353" x2="928" y2="511.1764705882353" stroke="#d9d5d0" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<text x="207" y="518.1764705882354" fill="#55514d" text-anchor="end" font-family="PT Sans" font-size="20" font-weight="normal">3,000</text>
+<rect x="254" y="509.8545411764706" width="72" height="100.1454588235294" fill="#bcb8b3"/>
+<text x="290" y="499.8545411764706" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,040</text>
+<text x="290" y="638" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=1</text>
+<rect x="369" y="508.59750588235295" width="72" height="101.40249411764705" fill="#bcb8b3"/>
+<text x="405" y="498.59750588235295" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,078</text>
+<text x="405" y="638" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=2</text>
+<rect x="484" y="507.4791529411765" width="72" height="102.5208470588235" fill="#932839"/>
+<text x="520" y="497.4791529411765" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,112</text>
+<text x="520" y="638" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">K=3</text>
+<text x="405" y="669" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">Best: K=3</text>
+<rect x="614" y="509.80611764705884" width="72" height="100.19388235294116" fill="#bcb8b3"/>
+<text x="650" y="499.80611764705884" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,042</text>
+<text x="650" y="638" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=1</text>
+<rect x="729" y="506.9092705882353" width="72" height="103.0907294117647" fill="#932839"/>
+<text x="765" y="496.9092705882353" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,130</text>
+<text x="765" y="638" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">K=2</text>
+<rect x="844" y="509.6878588235294" width="72" height="100.31214117647062" fill="#bcb8b3"/>
+<text x="880" y="499.6878588235294" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">3,045</text>
+<text x="880" y="638" fill="#272624" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="normal">K=3</text>
+<text x="765" y="669" fill="#932839" text-anchor="middle" font-family="PT Sans" font-size="24" font-weight="bold">Best: K=2</text>
 </svg>
